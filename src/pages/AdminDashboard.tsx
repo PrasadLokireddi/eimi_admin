@@ -1,8 +1,7 @@
-
 import { useState } from 'react';
 import { 
   Users, Package, Calendar, MapPin, Grid3X3, BarChart3, 
-  Image, Percent, Box
+  Image, Percent, Box, LogOut, User as UserIcon
 } from 'lucide-react';
 import CategoryManagement from '@/components/admin/CategoryManagement';
 import VendorManagement from '@/components/admin/VendorManagement';
@@ -18,12 +17,20 @@ import AdminSidebar from '@/components/admin/layout/AdminSidebar';
 import AdminOverview from '@/components/admin/overview/AdminOverview';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { LogOut } from 'lucide-react';
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { logout } = useAuth();
+  // const { logout, user } = useAuth(); // Assuming user is available from auth context
 
   const stats = {
     totalVendors: 142,
@@ -50,15 +57,22 @@ const AdminDashboard = () => {
     { id: 'bookings', label: 'Bookings', icon: Calendar },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'locations', label: 'Locations', icon: MapPin },
-    // { id: 'images', label: 'Images', icon: Image },
-    // { id: 'discounts', label: 'Discounts', icon: Percent },
-    // { id: 'packages', label: 'Packages', icon: Box }
   ];
+
+  const handleCardNavigation = (tabId: string) => {
+    setActiveTab(tabId);
+    setSidebarOpen(false);
+  };
 
   const renderContent = () => {
     switch (activeTab) {
       case 'overview':
-        return <AdminOverview stats={stats} />;
+        return (
+          <AdminOverview 
+            stats={stats} 
+            onCardClick={handleCardNavigation}
+          />
+        );
       case 'categories':
         return <CategoryManagement />;
       case 'vendors':
@@ -78,13 +92,21 @@ const AdminDashboard = () => {
       case 'packages':
         return <PackageManagement />;
       default:
-        return <AdminOverview stats={stats} />;
+        return (
+          <AdminOverview 
+            stats={stats} 
+            onCardClick={handleCardNavigation}
+          />
+        );
     }
   };
 
   const handleLogout = () => {
-    logout();
+    // logout();
   };
+
+  // Get current nav item for breadcrumb
+  const currentNavItem = navItems.find(item => item.id === activeTab);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -93,7 +115,6 @@ const AdminDashboard = () => {
         <AdminHeader 
           sidebarOpen={sidebarOpen}
           setSidebarOpen={setSidebarOpen}
-          // user={user}
           onLogout={handleLogout}
         />
       </div>
@@ -105,36 +126,16 @@ const AdminDashboard = () => {
         setActiveTab={setActiveTab}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
-        // user={user}
         onLogout={handleLogout}
       />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-h-screen lg:ml-0">
-        {/* Fixed Header for Desktop */}
-        {/* <div className="hidden lg:block sticky top-0 z-40 bg-background border-b">
-          <div className="flex items-center justify-between p-4 lg:p-6">
-            <div>
-              <h1 className="text-2xl font-bold capitalize">{activeTab}</h1>
-              <p className="text-sm text-muted-foreground">
-                Manage your {activeTab} efficiently
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-              className="flex items-center gap-2"
-            >
-              <LogOut className="h-4 w-4" />
-              Sign Out
-            </Button>
-          </div>
-        </div> */}
+ 
 
         {/* Scrollable Content Area */}
-        <div>
-          <div >
+        <div className="flex-1 pt-16 lg:pt-0">
+          <div>
             {renderContent()}
           </div>
         </div>

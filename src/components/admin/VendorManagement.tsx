@@ -18,6 +18,18 @@ import { useToast } from '@/hooks/use-toast';
 import axiosClient from '@/services/axiosClient';
 import { Check, X, Eye, UserCheck, UserX, Search, Filter } from 'lucide-react';
 
+// Interface for dashboard statistics
+interface DashboardStats {
+  totalVendors: number;
+  activeVendors: number;
+  inactiveVendors: number;
+  suspendedVendors: number;
+  totalProducts: number;
+  approvedProducts: number;
+  rejectedProducts: number;
+  pendingProducts: number;
+}
+
 const VendorManagement = () => {
   const { toast } = useToast();
   const [vendors, setVendors] = useState<any[]>([]);
@@ -25,11 +37,61 @@ const VendorManagement = () => {
   const [pageNo, setPageNo] = useState<number>(1);
   const [pageSize] = useState<number>(10);
   const [totalVendors, setTotalVendors] = useState<number>(0);
+  
+  // Dashboard statistics state
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats>({
+    totalVendors: 0,
+    activeVendors: 0,
+    inactiveVendors: 0,
+    suspendedVendors: 0,
+    totalProducts: 0,
+    approvedProducts: 0,
+    rejectedProducts: 0,
+    pendingProducts: 0,
+  });
+  const [statsLoading, setStatsLoading] = useState<boolean>(false);
 
   const [selectedVendor, setSelectedVendor] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchText, setSearchText] = useState('');
+
+  // Fetch dashboard statistics
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      setStatsLoading(true);
+      try {
+        const response = await axiosClient.get('/admin/reports/', {
+          params: {
+            section: 'VENDORS'
+          }
+        });
+        
+        const data = response.data?.data || {};
+        setDashboardStats({
+          totalVendors: data.totalVendors || 0,
+          activeVendors: data.activeVendors || 0,
+          inactiveVendors: data.inactiveVendors || 0,
+          suspendedVendors: data.suspendedVendors || 0,
+          totalProducts: data.totalProducts || 0,
+          approvedProducts: data.approvedProducts || 0,
+          rejectedProducts: data.rejectedProducts || 0,
+          pendingProducts: data.pendingProducts || 0,
+        });
+      } catch (error) {
+        toast({
+          title: 'Failed to fetch dashboard statistics',
+          description: 'Please try again later.',
+          variant: 'destructive',
+          duration: 3000,
+        });
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, [toast]);
 
   useEffect(() => {
     const fetchVendors = async () => {
@@ -176,24 +238,82 @@ const VendorManagement = () => {
               <SelectItem value="PENDING">Pending</SelectItem>
               <SelectItem value="APPROVED">Approved</SelectItem>
               <SelectItem value="REJECTED">Rejected</SelectItem>
-              {/* <SelectItem value="DISABLED">Disabled</SelectItem> */}
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-green-600">{statusCounts['approved'] || 0}</div><p className="text-sm text-muted-foreground">Approved Sellers</p></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-yellow-600">{statusCounts['pending'] || 0}</div><p className="text-sm text-muted-foreground">Pending Approval</p></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-red-600">{statusCounts['rejected'] || 0}</div><p className="text-sm text-muted-foreground">Rejected</p></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-gray-600">{statusCounts['disabled'] || 0}</div><p className="text-sm text-muted-foreground">Disabled</p></CardContent></Card>
+      {/* Dashboard Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalVendors}</div>
+                <p className="text-sm text-muted-foreground">Total Vendors</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-green-600">{dashboardStats.activeVendors}</div>
+                <p className="text-sm text-muted-foreground">Active Vendors</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-gray-600">{dashboardStats.inactiveVendors}</div>
+                <p className="text-sm text-muted-foreground">Inactive Vendors</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-red-600">{dashboardStats.suspendedVendors}</div>
+                <p className="text-sm text-muted-foreground">Suspended Vendors</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Table or Empty */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-y-auto h-[calc(100vh-310px)]">
+          <div className="overflow-y-auto h-[calc(100vh-300px)]">
             {isLoading ? (
               <Table>
                 <TableBody>

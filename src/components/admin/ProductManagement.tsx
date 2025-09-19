@@ -38,36 +38,282 @@ import {
   DollarSign,
   ArrowLeft,
   ArrowRight,
-  IndianRupee
+  IndianRupee,
+  ZoomIn,
+  Download,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
+// Interface for dashboard statistics
+interface ProductDashboardStats {
+  totalProducts: number;
+  approvedProducts: number;
+  rejectedProducts: number;
+  pendingProducts: number;
+}
+
+// Compact Image Grid with Fullscreen Preview (No Numbers)
+const ImageGrid = ({ images }) => {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  if (!images || images.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-32 bg-gray-100 rounded-lg">
+        <p className="text-gray-500 text-sm">No images available</p>
+      </div>
+    );
+  }
+
+  const openPreview = (index) => {
+    setCurrentImageIndex(index);
+    setPreviewOpen(true);
+  };
+
+  const closePreview = () => {
+    setPreviewOpen(false);
+  };
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  // Keyboard navigation for preview
+  useEffect(() => {
+    if (!previewOpen) return;
+
+    const handleKeyDown = (e) => {
+      switch (e.key) {
+        case 'ArrowLeft':
+          prevImage();
+          break;
+        case 'ArrowRight':
+          nextImage();
+          break;
+        case 'Escape':
+          closePreview();
+          break;
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden'; // Prevent background scrolling
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'unset';
+    };
+  }, [previewOpen]);
+
+  return (
+    <>
+      {/* Compact Image Grid - No Numbers */}
+      <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        {images.map((image, index) => (
+          <div
+            key={index}
+            className="relative group cursor-pointer aspect-square"
+            onClick={() => openPreview(index)}
+          >
+            {/* Clean image containers without numbers */}
+            <div className="w-full h-full bg-gray-100 rounded-md overflow-hidden">
+              <img
+                src={image}
+                alt={`Product image ${index + 1}`}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+              />
+              
+              {/* Hover overlay */}
+              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all duration-300 flex items-center justify-center">
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <div className="bg-white bg-opacity-90 text-gray-800 p-1.5 rounded-full">
+                    <ZoomIn className="h-4 w-4" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Fullscreen Image Preview Modal */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-[9999] bg-black bg-opacity-95 flex items-center justify-center">
+          {/* Header Controls */}
+          <div className="absolute top-0 left-0 right-0 z-50 p-4 bg-gradient-to-b from-black to-transparent">
+            <div className="flex justify-between items-center">
+              {/* Image counter */}
+              <div className="text-white bg-black bg-opacity-50 px-3 py-2 rounded-lg">
+                <span className="text-sm font-medium">
+                  {currentImageIndex + 1} of {images.length}
+                </span>
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const link = document.createElement('a');
+                    link.href = images[currentImageIndex];
+                    link.download = `product-image-${currentImageIndex + 1}`;
+                    link.click();
+                  }}
+                  className="bg-black bg-opacity-50 hover:bg-opacity-70 text-white p-2 rounded-lg transition-all"
+                  title="Download image"
+                >
+                  <Download className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={closePreview}
+                  className="bg-black bg-opacity-50 hover:bg-opacity-70 text-white p-2 rounded-lg transition-all"
+                  title="Close (Esc)"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation arrows */}
+          {images.length > 1 && (
+            <>
+              <button
+                onClick={prevImage}
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 z-50 text-white hover:text-gray-300 transition-colors p-2 bg-black bg-opacity-30 hover:bg-opacity-50 rounded-full"
+              >
+                <ChevronLeft className="h-8 w-8" />
+              </button>
+              <button
+                onClick={nextImage}
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 z-50 text-white hover:text-gray-300 transition-colors p-2 bg-black bg-opacity-30 hover:bg-opacity-50 rounded-full"
+              >
+                <ChevronRight className="h-8 w-8" />
+              </button>
+            </>
+          )}
+
+          {/* Main image container - Full screen */}
+          <div className="relative w-full h-full flex items-center justify-center p-4 pt-20 pb-20">
+            <img
+              src={images[currentImageIndex]}
+              alt={`Product image ${currentImageIndex + 1}`}
+              className="max-w-full max-h-full object-contain"
+              style={{ maxHeight: 'calc(100vh - 120px)' }}
+            />
+          </div>
+
+          {/* Bottom thumbnail navigation */}
+          {images.length > 1 && (
+            <div className="absolute bottom-0 left-0 right-0 z-50 p-4 bg-gradient-to-t from-black to-transparent">
+              <div className="flex justify-center">
+                <div className="flex gap-2 bg-black bg-opacity-50 p-2 rounded-lg overflow-x-auto max-w-full">
+                  {images.map((image, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setCurrentImageIndex(index)}
+                      className={`flex-shrink-0 w-12 h-12 rounded overflow-hidden border-2 transition-all ${
+                        index === currentImageIndex 
+                          ? 'border-white ring-1 ring-white' 
+                          : 'border-transparent hover:border-gray-300'
+                      }`}
+                    >
+                      <img
+                        src={image}
+                        alt={`Thumbnail ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Click outside to close */}
+          <div 
+            className="absolute inset-0 z-10" 
+            onClick={closePreview}
+          ></div>
+        </div>
+      )}
+    </>
+  );
+};
+
 const ProductManagement = () => {
   const { toast } = useToast();
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
+
+  // Dashboard statistics state
+  const [dashboardStats, setDashboardStats] = useState<ProductDashboardStats>({
+    totalProducts: 0,
+    approvedProducts: 0,
+    rejectedProducts: 0,
+    pendingProducts: 0,
+  });
+  const [statsLoading, setStatsLoading] = useState<boolean>(false);
 
   // now will store categoryId instead of category name
   const [filterCategory, setFilterCategory] = useState('all');
 
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState([]);
 
   // Search state
   const [searchText, setSearchText] = useState('');
 
   // Pagination
-  const [pageNo, setPageNo] = useState<number>(1);
-  const [pageSize] = useState<number>(10);
-  const [totalProducts, setTotalProducts] = useState<number>(0);
+  const [pageNo, setPageNo] = useState(1);
+  const [pageSize] = useState(10);
+  const [totalProducts, setTotalProducts] = useState(0);
 
   // Reject dialog states
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
-  const [rejectProduct, setRejectProduct] = useState<any>(null);
+  const [rejectProduct, setRejectProduct] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+
+  // Fetch dashboard statistics
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      setStatsLoading(true);
+      try {
+        const response = await axiosClient.get('/admin/reports/', {
+          params: {
+            section: 'PRODUCTS'
+          }
+        });
+        
+        const data = response.data?.data || {};
+        setDashboardStats({
+          totalProducts: data.totalProducts || 0,
+          approvedProducts: data.approvedProducts || 0,
+          rejectedProducts: data.rejectedProducts || 0,
+          pendingProducts: data.pendingProducts || 0,
+        });
+      } catch (error) {
+        toast({
+          title: 'Failed to fetch dashboard statistics',
+          description: 'Please try again later.',
+          variant: 'destructive',
+          duration: 3000,
+        });
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, [toast]);
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -124,7 +370,7 @@ const ProductManagement = () => {
     return () => clearTimeout(delayDebounce);
   }, [pageNo, pageSize, filterStatus, filterCategory, searchText]);
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
       case 'approved':
         return 'bg-green-100 text-green-800 hover:bg-green-100 hover:text-green-800';
@@ -137,7 +383,7 @@ const ProductManagement = () => {
     }
   };
 
-  const handleApprove = async (product: any) => {
+  const handleApprove = async (product) => {
     try {
       const updatedProduct = { ...product, productStatus: 'APPROVED' };
       await axiosClient.post('product', updatedProduct);
@@ -156,7 +402,7 @@ const ProductManagement = () => {
     }
   };
 
-  const handleOpenRejectDialog = (product: any) => {
+  const handleOpenRejectDialog = (product) => {
     setRejectProduct(product);
     setRejectReason('');
     setIsRejectDialogOpen(true);
@@ -188,13 +434,13 @@ const ProductManagement = () => {
     }
   };
 
-  const handleViewDetails = (product: any) => {
+  const handleViewDetails = (product) => {
     setSelectedProduct(product);
     setIsDetailsOpen(true);
   };
 
   // Handle status filter change - ensure proper case handling
-  const handleStatusChange = (value: string) => {
+  const handleStatusChange = (value) => {
     setFilterStatus(value);
     setPageNo(1); // Reset to first page when filter changes
   };
@@ -317,59 +563,75 @@ const ProductManagement = () => {
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* Dashboard Statistics Cards from API */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        {isLoading ? (
-          Array(4)
-            .fill(0)
-            .map((_, idx) => (
-              <Card key={idx}>
-                <CardContent className="p-4">
-                  <Skeleton className="h-6 w-12 mb-2" />
-                  <Skeleton className="h-4 w-24" />
-                </CardContent>
-              </Card>
-            ))
-        ) : (
-          <>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-green-600">
-                  {products.filter((p) => p.productStatus?.toLowerCase() === 'approved').length}
-                </div>
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalProducts}</div>
+                <p className="text-sm text-muted-foreground">Total Products</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-green-600">{dashboardStats.approvedProducts}</div>
                 <p className="text-sm text-muted-foreground">Approved Products</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-yellow-600">
-                  {products.filter((p) => p.productStatus?.toLowerCase() === 'pending').length}
-                </div>
-                <p className="text-sm text-muted-foreground">Pending Review</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-red-600">
-                  {products.filter((p) => p.productStatus?.toLowerCase() === 'rejected').length}
-                </div>
-                <p className="text-sm text-muted-foreground">Rejected</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-blue-600">
-                  {products.filter((p) => p.sold).length}
-                </div>
-                <p className="text-sm text-muted-foreground">Sold Products</p>
-              </CardContent>
-            </Card>
-          </>
-        )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-yellow-600">{dashboardStats.pendingProducts}</div>
+                <p className="text-sm text-muted-foreground">Pending Products</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-red-600">{dashboardStats.rejectedProducts}</div>
+                <p className="text-sm text-muted-foreground">Rejected Products</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
-        <CardContent className="p-0 flex flex-col h-[calc(100vh-260px)]">
+        <CardContent className="p-0 flex flex-col h-[calc(100vh-230px)]">
           {isLoading ? (
             <div className="space-y-3 p-4">
               {Array(5)
@@ -404,11 +666,11 @@ const ProductManagement = () => {
                               <div className="font-medium">{product.title}</div>
                               <div className="text-sm text-muted-foreground flex items-center gap-1">
                                 <MapPin className="h-3 w-3" />
-                                {product.location?.name}
+                                {product.location?.area?.name}, {product.location?.city?.name}
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-sm">{product.vendorContactDetails?.name}</td>
+                          <td className="px-4 py-2 text-sm">{product.userContactDetails?.name}</td>
                           <td className="px-4 py-2 text-sm">
                             <div>
                               <div className="font-medium">{product.category?.name}</div>
@@ -419,7 +681,7 @@ const ProductManagement = () => {
                           </td>
                           <td className="px-4 py-2 text-sm">
                             <div className="flex items-center gap-1">
-                              <IndianRupee className="h-3 w-3" /> {product.price}
+                              <IndianRupee className="h-3 w-3" /> {product.price?.toLocaleString('en-IN')}
                             </div>
                           </td>
                           {/* ✅ Updated Status column - centered alignment and no hover effect */}
@@ -491,61 +753,117 @@ const ProductManagement = () => {
         </CardContent>
       </Card>
 
-      {/* Details Dialog */}
+      {/* Product Details Dialog - Fixed Header and Footer with Scrollable Body */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
+        <DialogContent className="max-w-6xl h-[95vh] flex flex-col">
+          {/* Fixed Header */}
+          <DialogHeader className="flex-shrink-0 border-b pb-4">
             <DialogTitle>Product Details</DialogTitle>
           </DialogHeader>
+          
           {selectedProduct && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <h4 className="font-medium mb-3">Product Information</h4>
-                  <div className="space-y-2 text-sm">
-                    <div><span className="font-medium">Title:</span> {selectedProduct.title}</div>
-                    <div><span className="font-medium">Category:</span> {selectedProduct.category?.name}</div>
-                    <div><span className="font-medium">Subcategory:</span> {selectedProduct.subCategory?.name}</div>
-                    <div><span className="font-medium">Price:</span> ₹{selectedProduct.price}</div>
-                    <div><span className="font-medium">Location:</span> {selectedProduct.location?.name}</div>
-                    <div><span className="font-medium">Upload Date:</span> {new Date(selectedProduct.createdTimeStamp).toLocaleDateString()}</div>
+            <>
+              {/* Scrollable Body Content */}
+              <div className="flex-1 overflow-y-auto pr-2 space-y-6 py-4">
+                {/* Compact Image Grid Section */}
+                {selectedProduct.images && selectedProduct.images.length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2">
+                      Product Images 
+                      <span className="text-sm text-muted-foreground">
+                        ({selectedProduct.images.length} images)
+                      </span>
+                    </h4>
+                    <ImageGrid images={selectedProduct.images} />
                   </div>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-3">Vendor & Status</h4>
-                  <div className="space-y-2 text-sm">
-                    <div><span className="font-medium">Vendor:</span> {selectedProduct.vendorContactDetails?.name}</div>
-                    <div className="flex items-center">
-                      <span className="font-medium">Status:</span>
-                      <Badge className={`ml-2 ${getStatusColor(selectedProduct.productStatus)} pointer-events-none`}>
-                        {selectedProduct.productStatus?.toUpperCase()}
-                      </Badge>
-                    </div>
-                    <div><span className="font-medium">Images:</span> {selectedProduct.images?.length || 0} uploaded</div>
-                    <div><span className="font-medium">Views:</span> {selectedProduct.views}</div>
-                    <div><span className="font-medium">Likes:</span> {selectedProduct.likes}</div>
-                    <div><span className="font-medium">Sold:</span> {selectedProduct.sold ? 'Yes' : 'No'}</div>
-                  </div>
-                </div>
-              </div>
+                )}
 
-              <div className="flex gap-2 pt-4">
-                {selectedProduct.productStatus?.toLowerCase() === 'pending' ? (
-                  <>
-                    <Button onClick={() => handleApprove(selectedProduct)} className="flex-1">
-                      Approve Product
-                    </Button>
-                    <Button variant="outline" onClick={() => handleOpenRejectDialog(selectedProduct)} className="flex-1">
-                      Reject Product
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="outline" onClick={() => setIsDetailsOpen(false)} className="flex-1">
-                    Close
-                  </Button>
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <h4 className="font-medium mb-3">Product Information</h4>
+                    <div className="space-y-2 text-sm">
+                      <div><span className="font-medium">Title:</span> {selectedProduct.title}</div>
+                      <div><span className="font-medium">Category:</span> {selectedProduct.category?.name}</div>
+                      <div><span className="font-medium">Subcategory:</span> {selectedProduct.subCategory?.name}</div>
+                      <div><span className="font-medium">Price:</span> ₹{selectedProduct.price?.toLocaleString('en-IN')}</div>
+                      <div><span className="font-medium">Location:</span> {selectedProduct.location?.area?.name}, {selectedProduct.location?.city?.name}, {selectedProduct.location?.state?.name}</div>
+                      <div><span className="font-medium">Upload Date:</span> {new Date(selectedProduct.createdTimeStamp).toLocaleDateString()}</div>
+                      <div><span className="font-medium">Description:</span> {selectedProduct.description}</div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-3">Vendor & Status</h4>
+                    <div className="space-y-2 text-sm">
+                      <div><span className="font-medium">Vendor:</span> {selectedProduct.userContactDetails?.name}</div>
+                      <div><span className="font-medium">Contact:</span> {selectedProduct.userContactDetails?.mobile}</div>
+                      {selectedProduct.userContactDetails?.email && (
+                        <div><span className="font-medium">Email:</span> {selectedProduct.userContactDetails?.email}</div>
+                      )}
+                      <div className="flex items-center">
+                        <span className="font-medium">Status:</span>
+                        <Badge className={`ml-2 ${getStatusColor(selectedProduct.productStatus)} pointer-events-none`}>
+                          {selectedProduct.productStatus?.toUpperCase()}
+                        </Badge>
+                      </div>
+                      <div><span className="font-medium">Images:</span> {selectedProduct.images?.length || 0} uploaded</div>
+                      <div><span className="font-medium">Views:</span> {selectedProduct.views}</div>
+                      <div><span className="font-medium">Likes:</span> {selectedProduct.likes}</div>
+                      <div><span className="font-medium">Sold:</span> {selectedProduct.sold ? 'Yes' : 'No'}</div>
+                      <div><span className="font-medium">Negotiable:</span> {selectedProduct.isNegotiable ? 'Yes' : 'No'}</div>
+                      <div><span className="font-medium">Commission:</span> ₹{selectedProduct.commissionAmount?.toLocaleString('en-IN')}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Product Attributes - Fixed TypeScript Error */}
+                {selectedProduct.attributes && Object.keys(selectedProduct.attributes).length > 0 && (
+                  <div>
+                    <h4 className="font-medium mb-3">Additional Details</h4>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      {Object.entries(selectedProduct.attributes).map(([key, value]) => (
+                        <div key={key}>
+                          <span className="font-medium">{key}:</span> {
+                            value !== null && value !== undefined 
+                              ? String(value) 
+                              : 'N/A'
+                          }
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Rejection Reason if applicable */}
+                {selectedProduct.productStatus?.toLowerCase() === 'rejected' && selectedProduct.rejectionReason && (
+                  <div>
+                    <h4 className="font-medium mb-3 text-red-600">Rejection Reason</h4>
+                    <p className="text-sm bg-red-50 p-3 rounded border border-red-200">
+                      {selectedProduct.rejectionReason}
+                    </p>
+                  </div>
                 )}
               </div>
-            </div>
+
+              {/* Fixed Footer */}
+              <div className="flex-shrink-0 border-t pt-4">
+                <div className="flex gap-2">
+                  {selectedProduct.productStatus?.toLowerCase() === 'pending' ? (
+                    <>
+                      <Button onClick={() => handleApprove(selectedProduct)} className="flex-1">
+                        Approve Product
+                      </Button>
+                      <Button variant="outline" onClick={() => handleOpenRejectDialog(selectedProduct)} className="flex-1">
+                        Reject Product
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="outline" onClick={() => setIsDetailsOpen(false)} className="flex-1">
+                      Close
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </>
           )}
         </DialogContent>
       </Dialog>

@@ -14,10 +14,18 @@ import {
   Dialog, DialogContent, DialogHeader,
   DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, MapPin, AlertTriangle, Search, Building2, ChevronDown, X } from 'lucide-react';
+import { Plus, Edit, Trash2, MapPin, AlertTriangle, Search, Building2, ChevronDown, X, Map } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import axiosClient from '@/services/axiosClient';
+import MapPicker from '../ui/MapPicker'; // Adjust path as needed
 
+// Interface for dashboard statistics
+interface LocationDashboardStats {
+  totalCites: number;
+  totalAreas: number;
+  totalListings: number;
+  totalVendors: number;
+}
 
 // Skeleton Components
 const SkeletonCard = () => (
@@ -68,7 +76,6 @@ const SkeletonCard = () => (
   </Card>
 );
 
-
 const LocationManagement = () => {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -83,34 +90,28 @@ const LocationManagement = () => {
   const [showStateDropdown, setShowStateDropdown] = useState(false);
   const [showCityDropdown, setShowCityDropdown] = useState(false);
 
-
   // Search and filter state
   const [searchText, setSearchText] = useState('');
   const [filterState, setFilterState] = useState<any>(null);
   const [showFilterStateDropdown, setShowFilterStateDropdown] = useState(false);
   const [allStates, setAllStates] = useState<any[]>([]);
 
-
   // Loading states - CHANGED: Initialize isLoadingCities as true
   const [isLoadingCities, setIsLoadingCities] = useState(true);
   const [isLoadingStates, setIsLoadingStates] = useState(false);
 
-
   // Edit city state
   const [isEditingCity, setIsEditingCity] = useState(false);
   const [cityBeingEdited, setCityBeingEdited] = useState<any>(null);
-
 
   // Add/Edit Area dialog state
   const [isAddAreaDialogOpen, setIsAddAreaDialogOpen] = useState(false);
   const [newArea, setNewArea] = useState({ name: '', latitude: '', longitude: '' });
   const [activeCityForArea, setActiveCityForArea] = useState<any>(null);
 
-
   // Edit area state
   const [isEditingArea, setIsEditingArea] = useState(false);
   const [editingAreaIndex, setEditingAreaIndex] = useState<number | null>(null);
-
 
   // Area Delete Warning Dialog state
   const [warningDialogOpen, setWarningDialogOpen] = useState(false);
@@ -120,11 +121,59 @@ const LocationManagement = () => {
     areaIndex: number
   } | null>(null);
 
-
   // City Delete Warning Dialog state
   const [cityWarningDialogOpen, setCityWarningDialogOpen] = useState(false);
   const [cityToDelete, setCityToDelete] = useState<any | null>(null);
 
+  // NEW: Map picker state
+  const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
+  const [manualCoordinateMode, setManualCoordinateMode] = useState(true);
+
+  // Dashboard statistics state
+  const [dashboardStats, setDashboardStats] = useState<LocationDashboardStats>({
+    totalCites: 0,
+    totalAreas: 0,
+    totalListings : 0,
+    totalVendors : 0
+  });
+  const [statsLoading, setStatsLoading] = useState<boolean>(false);
+
+  // Google Maps API Key - replace with your actual key
+  const GOOGLE_MAPS_API_KEY = "AIzaSyDjOcdDo78v7TuPUrmdX-UxAUjOx5J7KQU";
+
+  // Fetch dashboard statistics from API with LOCATIONS section
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      setStatsLoading(true);
+      try {
+        const response = await axiosClient.get('/admin/reports/', {
+          params: {
+            section: 'LOCATIONS'
+          }
+        });
+        
+        const data = response.data?.data || {};
+        setDashboardStats({
+          totalCites: data.totalCites || 0,
+          totalAreas: data.totalAreas || 0,
+          totalListings: data.totalProducts || 0,
+          totalVendors: data.activeVendors || 0,
+        });
+      } catch (error) {
+        console.error('Failed to fetch dashboard statistics:', error);
+        toast({
+          title: 'Failed to fetch dashboard statistics',
+          description: 'Please try again later.',
+          variant: 'destructive',
+          duration: 3000,
+        });
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, [toast]);
 
   // Initial data fetch
   useEffect(() => {
@@ -138,7 +187,6 @@ const LocationManagement = () => {
     };
     init();
   }, []);
-
 
   // MODIFIED: Effect for search and filter - skip initial render
   useEffect(() => {
@@ -154,7 +202,6 @@ const LocationManagement = () => {
     return () => clearTimeout(delayDebounceFn);
   }, [searchText, filterState]);
 
-
   const fetchCountries = async () => {
     try {
       const requestBody = { searchText: '', page: 0, size: 1000, };
@@ -162,6 +209,7 @@ const LocationManagement = () => {
       const data = response.data?.data || {};
       setCountries(data.data || []);
     } catch (error) {
+      console.error('Failed to fetch countries:', error);
       toast({
         title: 'Failed to fetch countries',
         description: 'Please try again later.',
@@ -170,7 +218,6 @@ const LocationManagement = () => {
       });
     }
   };
-
 
   const fetchAllStates = async () => {
     setIsLoadingStates(true);
@@ -185,6 +232,7 @@ const LocationManagement = () => {
       const data = response.data?.data || {};
       setAllStates(data.data || []);
     } catch (error) {
+      console.error('Failed to fetch states:', error);
       toast({
         title: 'Failed to fetch states',
         description: 'Please try again later.',
@@ -195,7 +243,6 @@ const LocationManagement = () => {
       setIsLoadingStates(false);
     }
   };
-
 
   const fetchStates = async (countryId: string) => {
     try {
@@ -209,6 +256,7 @@ const LocationManagement = () => {
       const data = response.data?.data || {};
       setStates(data.data || []);
     } catch (error) {
+      console.error('Failed to fetch states:', error);
       toast({
         title: 'Failed to fetch states',
         description: 'Please try again later.',
@@ -217,7 +265,6 @@ const LocationManagement = () => {
       });
     }
   };
-
 
   const fetchCities = async () => {
     setIsLoadingCities(true);
@@ -237,6 +284,7 @@ const LocationManagement = () => {
         }))
       );
     } catch (error) {
+      console.error('Failed to fetch cities:', error);
       toast({
         title: 'Failed to fetch cities',
         description: 'Please try again later.',
@@ -247,7 +295,6 @@ const LocationManagement = () => {
       setIsLoadingCities(false);
     }
   };
-
 
   // Add/Edit City handler
   const handleCreateOrUpdateCity = async () => {
@@ -295,6 +342,7 @@ const LocationManagement = () => {
       setSelectedState(null);
       setStates([]);
     } catch (error) {
+      console.error('City operation failed:', error);
       toast({
         title: isEditingCity ? 'Failed to update city' : 'Failed to add city',
         description: 'Please try again later.',
@@ -304,13 +352,11 @@ const LocationManagement = () => {
     }
   };
 
-
   // Open City Warning Dialog
   const handleOpenCityWarningDialog = (city: any) => {
     setCityToDelete(city);
     setCityWarningDialogOpen(true);
   };
-
 
   // Confirm City Delete
   const handleConfirmDeleteCity = () => {
@@ -325,7 +371,6 @@ const LocationManagement = () => {
     setCityToDelete(null);
   };
 
-
   const handleEditCityButton = async (city: any) => {
     setIsEditingCity(true);
     setCityBeingEdited(city);
@@ -339,16 +384,15 @@ const LocationManagement = () => {
     setIsDialogOpen(true);
   };
 
-
   // Add Area
   const handleAddArea = (city: any) => {
     setActiveCityForArea(city);
     setIsEditingArea(false);
     setEditingAreaIndex(null);
     setNewArea({ name: '', latitude: '', longitude: '' });
+    setManualCoordinateMode(true); // Reset to manual mode
     setIsAddAreaDialogOpen(true);
   };
-
 
   // Edit Area
   const handleEditArea = (city: any, area: any, areaIndex: number) => {
@@ -360,9 +404,18 @@ const LocationManagement = () => {
       latitude: area.latitude?.toString() || '',
       longitude: area.longitude?.toString() || ''
     });
+    setManualCoordinateMode(true); // Reset to manual mode
     setIsAddAreaDialogOpen(true);
   };
 
+  // NEW: Handle location selection from map
+  const handleLocationSelect = (lat: number, lng: number) => {
+    setNewArea({
+      ...newArea,
+      latitude: lat.toString(),
+      longitude: lng.toString()
+    });
+  };
 
   // Add or Update Area in City
   const handleAddOrUpdateAreaToCity = async () => {
@@ -404,9 +457,11 @@ const LocationManagement = () => {
       setActiveCityForArea(null);
       setIsEditingArea(false);
       setEditingAreaIndex(null);
+      setManualCoordinateMode(true);
       
       await fetchCities();
     } catch (err) {
+      console.error('Area operation failed:', err);
       toast({
         title: isEditingArea ? 'Failed to update area' : 'Failed to add area',
         variant: 'destructive'
@@ -414,13 +469,11 @@ const LocationManagement = () => {
     }
   };
 
-
   // Open Warning Dialog for Area Delete
   const handleOpenWarningDialog = (city: any, area: any, areaIndex: number) => {
     setAreaToDelete({ city, area, areaIndex });
     setWarningDialogOpen(true);
   };
-
 
   // Confirm Area Delete
   const handleConfirmDeleteArea = async () => {
@@ -443,6 +496,7 @@ const LocationManagement = () => {
       
       await fetchCities();
     } catch (err) {
+      console.error('Area deletion failed:', err);
       toast({
         title: 'Failed to delete area',
         description: 'Please try again later.',
@@ -453,52 +507,15 @@ const LocationManagement = () => {
     }
   };
 
-
   const handleFilterStateSelect = (state: any) => {
     setIsLoadingCities(true);
     setFilterState(state);
     setShowFilterStateDropdown(false);
   };
 
-
   const handleClearFilterState = () => {
     setFilterState(null);
   };
-
-
-  // DUMMY locations for summary cards
-  const locations = [
-    {
-      id: 1, city: 'New York', state: 'NY', country: 'USA',
-      areas: [
-        { id: 101, name: 'Manhattan', activeListings: 45 },
-        { id: 102, name: 'Brooklyn', activeListings: 32 },
-        { id: 103, name: 'Queens', activeListings: 28 },
-        { id: 104, name: 'Bronx', activeListings: 15 }
-      ],
-      totalListings: 120, activeVendors: 25
-    },
-    {
-      id: 2, city: 'Los Angeles', state: 'CA', country: 'USA',
-      areas: [
-        { id: 201, name: 'Downtown', activeListings: 38 },
-        { id: 202, name: 'Hollywood', activeListings: 42 },
-        { id: 203, name: 'Beverly Hills', activeListings: 24 },
-        { id: 204, name: 'Santa Monica', activeListings: 31 }
-      ],
-      totalListings: 135, activeVendors: 28
-    },
-    {
-      id: 3, city: 'Chicago', state: 'IL', country: 'USA',
-      areas: [
-        { id: 301, name: 'Loop', activeListings: 22 },
-        { id: 302, name: 'Lincoln Park', activeListings: 18 },
-        { id: 303, name: 'Wicker Park', activeListings: 14 }
-      ],
-      totalListings: 54, activeVendors: 12
-    }
-  ];
-
 
   return (
     <div className="h-screen overflow-hidden">
@@ -711,43 +728,78 @@ const LocationManagement = () => {
           </div>
         </div>
 
-        {/* Summary Cards */}
+        {/* Dashboard Statistics Cards from API with LOCATIONS section */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 px-2 md:px-4 pb-4">
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-blue-600">{locations.length}</div>
-              <p className="text-sm text-muted-foreground">Active Cities</p>
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalCites}</div>
+                  <p className="text-sm text-muted-foreground">Total Cities</p>
+                </>
+              )}
             </CardContent>
           </Card>
+          
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-green-600">
-                {locations.reduce((t, c) => t + c.areas.length, 0)}
-              </div>
-              <p className="text-sm text-muted-foreground">Total Areas</p>
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-green-600">{dashboardStats.totalAreas}</div>
+                  <p className="text-sm text-muted-foreground">Total Areas</p>
+                </>
+              )}
             </CardContent>
           </Card>
+          
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-purple-600">
-                {locations.reduce((t, c) => t + c.totalListings, 0)}
-              </div>
-              <p className="text-sm text-muted-foreground">Total Listings</p>
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-purple-600">
+                    0
+                  </div>
+                  <p className="text-sm text-muted-foreground">Total Listings</p>
+                </>
+              )}
             </CardContent>
           </Card>
+          
           <Card>
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-orange-600">
-                {locations.reduce((t, c) => t + c.activeVendors, 0)}
-              </div>
-              <p className="text-sm text-muted-foreground">Active Vendors</p>
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-orange-600">{0}</div>
+                  <p className="text-sm text-muted-foreground">Active Vendors</p>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
       </div>
 
       {/* Location Cards or Empty State or Loading */}
-      <div className="overflow-y-auto h-[calc(100vh-170px)] px-2 md:px-4 pt-4 pb-10">
+      <div className="overflow-y-auto h-[calc(100vh-210px)] px-2 md:px-4 pt-4 pb-10">
         {isLoadingCities ? (
           // Loading Skeleton
           <div className="grid gap-6">
@@ -904,9 +956,14 @@ const LocationManagement = () => {
         )}
       </div>
 
-      {/* Add/Edit Area Dialog */}
-      <Dialog open={isAddAreaDialogOpen} onOpenChange={setIsAddAreaDialogOpen}>
-        <DialogContent>
+      {/* ENHANCED Add/Edit Area Dialog */}
+      <Dialog open={isAddAreaDialogOpen} onOpenChange={(open) => {
+        setIsAddAreaDialogOpen(open);
+        if (!open) {
+          setManualCoordinateMode(true);
+        }
+      }}>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {isEditingArea
@@ -915,29 +972,133 @@ const LocationManagement = () => {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <Input
-              placeholder="Area Name"
-              value={newArea.name}
-              onChange={e => setNewArea({ ...newArea, name: e.target.value })}
-            />
-            <Input
-              placeholder="Latitude"
-              type="number"
-              value={newArea.latitude}
-              onChange={e => setNewArea({ ...newArea, latitude: e.target.value })}
-            />
-            <Input
-              placeholder="Longitude"
-              type="number"
-              value={newArea.longitude}
-              onChange={e => setNewArea({ ...newArea, longitude: e.target.value })}
-            />
-            <Button onClick={handleAddOrUpdateAreaToCity}>
-              {isEditingArea ? 'Update Area' : 'Add Area'}
-            </Button>
+            {/* Area Name */}
+            <div>
+              <Label>Area Name</Label>
+              <Input
+                placeholder="Area Name"
+                value={newArea.name}
+                onChange={e => setNewArea({ ...newArea, name: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+
+            {/* Coordinate Selection Mode Toggle */}
+            <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+              <Label className="text-sm font-medium">Coordinate Input Method</Label>
+              <div className="flex gap-2">
+                <Button
+                  variant={manualCoordinateMode ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setManualCoordinateMode(true)}
+                >
+                  Manual Entry
+                </Button>
+                <Button
+                  variant={!manualCoordinateMode ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setManualCoordinateMode(false)}
+                >
+                  Map Selection
+                </Button>
+              </div>
+            </div>
+
+            {manualCoordinateMode ? (
+              // Manual Entry Mode
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Latitude</Label>
+                  <Input
+                    placeholder="Latitude"
+                    type="number"
+                    step="any"
+                    value={newArea.latitude}
+                    onChange={e => setNewArea({ ...newArea, latitude: e.target.value })}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Longitude</Label>
+                  <Input
+                    placeholder="Longitude"
+                    type="number"
+                    step="any"
+                    value={newArea.longitude}
+                    onChange={e => setNewArea({ ...newArea, longitude: e.target.value })}
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+            ) : (
+              // Map Selection Mode
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Latitude</Label>
+                    <Input 
+                      value={newArea.latitude} 
+                      readOnly 
+                      className="mt-1 bg-muted"
+                      placeholder="Select from map"
+                    />
+                  </div>
+                  <div>
+                    <Label>Longitude</Label>
+                    <Input 
+                      value={newArea.longitude} 
+                      readOnly 
+                      className="mt-1 bg-muted"
+                      placeholder="Select from map"
+                    />
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsMapPickerOpen(true)}
+                  className="w-full flex items-center gap-2"
+                >
+                  <Map className="h-4 w-4" />
+                  {newArea.latitude && newArea.longitude ? 'Change Location' : 'Select Location from Map'}
+                </Button>
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setIsAddAreaDialogOpen(false);
+                  setManualCoordinateMode(true);
+                }}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleAddOrUpdateAreaToCity}
+                disabled={!newArea.name || !newArea.latitude || !newArea.longitude}
+                className="flex-1"
+              >
+                {isEditingArea ? 'Update Area' : 'Add Area'}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Map Picker Dialog */}
+      <MapPicker
+        isOpen={isMapPickerOpen}
+        onClose={() => setIsMapPickerOpen(false)}
+        onLocationSelect={handleLocationSelect}
+        initialLocation={
+          newArea.latitude && newArea.longitude 
+            ? { lat: parseFloat(newArea.latitude), lng: parseFloat(newArea.longitude) }
+            : undefined
+        }
+        googleMapsApiKey={GOOGLE_MAPS_API_KEY}
+      />
 
       {/* WARNING DIALOG for Area Delete */}
       <Dialog open={warningDialogOpen} onOpenChange={(open) => {

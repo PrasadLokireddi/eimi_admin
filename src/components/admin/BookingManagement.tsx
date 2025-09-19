@@ -7,12 +7,21 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar, Clock, MapPin, User, Search, Filter, Eye, CalendarIcon } from 'lucide-react';
+import { Calendar, Clock, MapPin, User, Search, Filter, Eye, CalendarIcon, RotateCcw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
+
+// Interface for dashboard statistics
+interface BookingDashboardStats {
+  totalBookings: number;
+  pendingBookings: number;
+  rescheduledBookings: number;
+  cancelledBookings: number;
+  completedBookings: number;
+}
 
 /* -------------------------------------------------------- */
 /* simple skeleton element (utility, uses Tailwind animate) */
@@ -55,11 +64,56 @@ const BookingManagement = () => {
   const [bookings, setBookings] = useState<any[]>([]);
   const [selected, setSelected] = useState<any>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [status, setStatus] = useState<'all'|'pending'|'confirmed'|'completed'|'cancelled'>('all');
+  const [status, setStatus] = useState<'all'|'pending'|'confirmed'|'completed'|'cancelled'|'rescheduled'>('all');
   const [search, setSearch] = useState('');
   const [dateRange, setDateRange] = useState<DateRange | undefined>(getCurrentMonthRange());
   const [isLoading, setIsLoading] = useState(false);
   const firstRun = useRef(true);
+
+  // Dashboard statistics state
+  const [dashboardStats, setDashboardStats] = useState<BookingDashboardStats>({
+    totalBookings: 0,
+    pendingBookings: 0,
+    rescheduledBookings: 0,
+    cancelledBookings: 0,
+    completedBookings: 0,
+  });
+  const [statsLoading, setStatsLoading] = useState<boolean>(false);
+
+  // Fetch dashboard statistics from API with BOOKINGS section
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      setStatsLoading(true);
+      try {
+        const response = await axiosClient.get('/admin/reports/', {
+          params: {
+            section: 'BOOKINGS'
+          }
+        });
+        
+        const data = response.data?.data || {};
+        setDashboardStats({
+          totalBookings: data.totalBookings || 0,
+          pendingBookings: data.pendingBookings || 0,
+          rescheduledBookings: data.rescheduledBookings || 0,
+          cancelledBookings: data.cancelledBookings || 0,
+          completedBookings: data.completedBookings || 0,
+        });
+      } catch (error) {
+        console.error('Failed to fetch dashboard statistics:', error);
+        toast({
+          title: 'Failed to fetch dashboard statistics',
+          description: 'Please try again later.',
+          variant: 'destructive',
+          duration: 3000,
+        });
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, [toast]);
 
   /* ---------- helpers ---------- */
   const lower = (s?: string) => (typeof s === 'string' ? s.toLowerCase() : '');
@@ -70,6 +124,7 @@ const BookingManagement = () => {
       case 'pending':   return 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100 hover:text-yellow-800';
       case 'completed': return 'bg-blue-100 text-blue-800 hover:bg-blue-100 hover:text-blue-800';
       case 'cancelled': return 'bg-red-100 text-red-800 hover:bg-red-100 hover:text-red-800';
+      case 'rescheduled': return 'bg-orange-100 text-orange-800 hover:bg-orange-100 hover:text-orange-800';
       default:          return 'bg-gray-100 text-gray-800 hover:bg-gray-100 hover:text-gray-800';
     }
   };
@@ -80,8 +135,26 @@ const BookingManagement = () => {
       case 'pending':   return '⏳';
       case 'completed': return '✅';
       case 'cancelled': return '❌';
+      case 'rescheduled': return '🔄';
       default:          return '•';
     }
+  };
+
+  /* ---------- location formatter ---------- */
+  const formatLocation = (location: any) => {
+    if (!location) return '—';
+    
+    const parts = [];
+    if (location.area?.name) parts.push(location.area.name);
+    if (location.city?.name) parts.push(location.city.name);
+    if (location.state?.name) parts.push(location.state.name);
+    
+    return parts.length > 0 ? parts.join(', ') : '—';
+  };
+
+  const getShortLocation = (location: any) => {
+    if (!location) return '—';
+    return location.area?.name || location.city?.name || location.state?.name || '—';
   };
 
   /* ---------- format date to DD-MM-YYYY ---------- */
@@ -112,7 +185,7 @@ const BookingManagement = () => {
     try {
       const body: any = { page: 1, size: 10000, searchText: text };
       
-      if (stat !== 'all') body.status = stat.toUpperCase(); // ← UPPERCASE
+      if (stat !== 'all') body.status = stat.toUpperCase();
       
       // Add date range parameters
       if (range?.from) {
@@ -207,38 +280,111 @@ const BookingManagement = () => {
               <SelectItem value="confirmed">Confirmed</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
+              <SelectItem value="rescheduled">Rescheduled</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      {/* statistics ------------------------------------------- */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        {['pending','confirmed','completed','cancelled'].map(s => (
-          <Card key={s}>
-            <CardContent className="p-4">
-              {isLoading ? (
-                <Skeleton className="h-7 w-10 mb-1" />
-              ) : (
-                <div className={`text-2xl font-bold ${
-                  s==='pending'  ? 'text-yellow-600':
-                  s==='confirmed'? 'text-green-600':
-                  s==='completed'? 'text-blue-600' :
-                                   'text-red-600'
-                }`}>
-                  {bookings.filter(b => lower(b.status) === s).length}
+      {/* Dashboard Statistics Cards from API with BOOKINGS section */}
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        {/* Total Bookings from API */}
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalBookings}</div>
+                <p className="text-sm text-muted-foreground">Total</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Pending Bookings */}
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-yellow-600">
+                  {dashboardStats.pendingBookings}
                 </div>
-              )}
-              <p className="text-sm text-muted-foreground">
-                {s.charAt(0).toUpperCase()+s.slice(1)}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+                <p className="text-sm text-muted-foreground">Pending</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Completed Bookings */}
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-blue-600">
+                  {dashboardStats.completedBookings}
+                </div>
+                <p className="text-sm text-muted-foreground">Completed</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Cancelled Bookings */}
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-red-600">
+                  {dashboardStats.cancelledBookings}
+                </div>
+                <p className="text-sm text-muted-foreground">Cancelled</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Rescheduled Bookings */}
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-orange-600">
+                  {dashboardStats.rescheduledBookings}
+                </div>
+                <p className="text-sm text-muted-foreground">Rescheduled</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
+
       {/* booking timeline ------------------------------------- */}
-      <Card className="max-h-[calc(100vh-210px)] flex flex-col">
+      <Card className="max-h-[calc(100vh-230px)] flex flex-col">
         <CardHeader>
           <CardTitle>
             Booking Timeline {!isLoading && `(${bookings.length} total)`}
@@ -254,7 +400,10 @@ const BookingManagement = () => {
           ) : (
             bookings.map(b => (
               <div key={b.id} className="flex gap-4 p-4 border rounded-lg hover:bg-muted/50">
-                <div className="text-2xl">{icon(b.status)}</div>
+                <div className="flex items-center gap-2">
+                  <div className="text-2xl">{icon(b.status)}</div>
+               
+                </div>
                 <div className="flex-1 space-y-2">
                   <div className="flex justify-between">
                     <h4 className="font-medium">{b.product?.name ?? '—'}</h4>
@@ -277,7 +426,7 @@ const BookingManagement = () => {
                     </div>
                     <div className="flex items-center gap-1">
                       <MapPin className="h-3 w-3"/>
-                      {b.location?.name ?? '—'}
+                      {getShortLocation(b.location)}
                     </div>
                   </div>
                   <div className="flex justify-between items-center">
@@ -298,107 +447,136 @@ const BookingManagement = () => {
 
       {/* details dialog --------------------------------------- */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Booking Details</DialogTitle></DialogHeader>
-          {selected && (
-            <div className="space-y-6">
-              {/* user + vendor */}
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <h4 className="font-medium mb-3">User Information</h4>
-                  <div className="space-y-2 text-sm">
-                    <div><span className="font-medium">Name:</span> {selected.userContactDetails?.name ?? '—'}</div>
-                    <div><span className="font-medium">Email:</span> {selected.userContactDetails?.email ?? '—'}</div>
-                    <div><span className="font-medium">Phone:</span> 
-                      {selected.userContactDetails?.countryCode && selected.userContactDetails?.mobile 
-                        ? `+${selected.userContactDetails.countryCode}-${selected.userContactDetails.mobile}`
-                        : '—'
-                      }
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-3">Vendor Information</h4>
-                  <div className="space-y-2 text-sm">
-                    <div><span className="font-medium">Name:</span> {selected.vendorContactDetails?.name ?? '—'}</div>
-                    <div><span className="font-medium">Email:</span> {selected.vendorContactDetails?.email ?? '—'}</div>
-                    <div><span className="font-medium">Phone:</span> 
-                      {selected.vendorContactDetails?.countryCode && selected.vendorContactDetails?.mobile 
-                        ? `+${selected.vendorContactDetails.countryCode}-${selected.vendorContactDetails.mobile}`
-                        : '—'
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0">
+          {/* Fixed Header */}
+          <div className="flex-shrink-0 px-6 py-4 border-b">
+            <DialogHeader>
+              <DialogTitle>Booking Details</DialogTitle>
+            </DialogHeader>
+          </div>
 
-              {/* booking specifics */}
-              <div>
-                <h4 className="font-medium mb-3">Booking Details</h4>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div><span className="font-medium">Product:</span> {selected.product?.name ?? '—'}</div>
-                  <div><span className="font-medium">Location:</span> {selected.location?.name ?? '—'}</div>
-                  <div><span className="font-medium">Date:</span> 
-                    {selected.bookingDate ? new Date(selected.bookingDate).toLocaleDateString() : '—'}
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            {selected && (
+              <div className="space-y-6">
+                {/* user + vendor */}
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <h4 className="font-medium mb-3">User Information</h4>
+                    <div className="space-y-2 text-sm">
+                      <div><span className="font-medium">Name:</span> {selected.userContactDetails?.name ?? '—'}</div>
+                      <div><span className="font-medium">Email:</span> {selected.userContactDetails?.email ?? '—'}</div>
+                      <div><span className="font-medium">Phone:</span> 
+                        {selected.userContactDetails?.countryCode && selected.userContactDetails?.mobile 
+                          ? `+${selected.userContactDetails.countryCode}-${selected.userContactDetails.mobile}`
+                          : '—'
+                        }
+                      </div>
+                    </div>
                   </div>
-                  <div><span className="font-medium">Time:</span> 
-                    {selected.timeSlot?.startTime 
-                      ? new Date(selected.timeSlot.startTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true})
-                      : selected.bookingDate 
-                        ? new Date(selected.bookingDate).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true})
-                        : '—'
-                    }
+                  <div>
+                    <h4 className="font-medium mb-3">Vendor Information</h4>
+                    <div className="space-y-2 text-sm">
+                      <div><span className="font-medium">Name:</span> {selected.vendorContactDetails?.name ?? '—'}</div>
+                      <div><span className="font-medium">Email:</span> {selected.vendorContactDetails?.email ?? '—'}</div>
+                      <div><span className="font-medium">Phone:</span> 
+                        {selected.vendorContactDetails?.countryCode && selected.vendorContactDetails?.mobile 
+                          ? `+${selected.vendorContactDetails.countryCode}-${selected.vendorContactDetails.mobile}`
+                          : '—'
+                        }
+                      </div>
+                    </div>
                   </div>
-                  <div><span className="font-medium">Day:</span> {selected.bookingDay ?? '—'}</div>
-                  <div><span className="font-medium">Status:</span> 
-                    <Badge className={`ml-2 ${color(selected.status)} pointer-events-none`}>
-                      {(selected.status || 'UNKNOWN').toUpperCase()}
-                    </Badge>
+                </div>
+
+                {/* booking specifics */}
+                <div>
+                  <h4 className="font-medium mb-3">Booking Details</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div><span className="font-medium">Product:</span> {selected.product?.name ?? '—'}</div>
+                    <div><span className="font-medium">Location:</span> {formatLocation(selected.location)}</div>
+                    <div><span className="font-medium">Date:</span> 
+                      {selected.bookingDate ? new Date(selected.bookingDate).toLocaleDateString() : '—'}
+                    </div>
+                    <div><span className="font-medium">Time:</span> 
+                      {selected.timeSlot?.startTime 
+                        ? new Date(selected.timeSlot.startTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true})
+                        : selected.bookingDate 
+                          ? new Date(selected.bookingDate).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true})
+                          : '—'
+                      }
+                    </div>
+                    <div><span className="font-medium">Day:</span> {selected.bookingDay ?? '—'}</div>
+                    <div><span className="font-medium">Status:</span> 
+                      <Badge className={`ml-2 ${color(selected.status)} pointer-events-none`}>
+                        {(selected.status || 'UNKNOWN').toUpperCase()}
+                      </Badge>
+                    </div>
+                    <div><span className="font-medium">Created:</span> 
+                      {selected.createdTimeStamp ? new Date(selected.createdTimeStamp).toLocaleDateString() : '—'}
+                    </div>
+                    {selected.rescheduleTime && (
+                      <div><span className="font-medium">Rescheduled:</span> 
+                        {new Date(selected.rescheduleTime).toLocaleDateString()}
+                      </div>
+                    )}
                   </div>
-                  <div><span className="font-medium">Created:</span> 
-                    {selected.createdTimeStamp ? new Date(selected.createdTimeStamp).toLocaleDateString() : '—'}
+                </div>
+
+                {/* location details */}
+                <div>
+                  <h4 className="font-medium mb-3">Location Details</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div><span className="font-medium">Area:</span> {selected.location?.area?.name ?? '—'}</div>
+                    <div><span className="font-medium">City:</span> {selected.location?.city?.name ?? '—'}</div>
+                    <div><span className="font-medium">State:</span> {selected.location?.state?.name ?? '—'}</div>
+                    <div><span className="font-medium">Country:</span> {selected.location?.country?.name ?? '—'}</div>
+                    {selected.location?.area?.latitude && selected.location?.area?.longitude && (
+                      <>
+                        <div><span className="font-medium">Latitude:</span> {selected.location.area.latitude}</div>
+                        <div><span className="font-medium">Longitude:</span> {selected.location.area.longitude}</div>
+                      </>
+                    )}
                   </div>
-                  {selected.rescheduleTime && (
-                    <div><span className="font-medium">Rescheduled:</span> 
-                      {new Date(selected.rescheduleTime).toLocaleDateString()}
+                </div>
+
+                {/* comments */}
+                <div className="space-y-4">
+                  <h4 className="font-medium">Comments & Notes</h4>
+                  {!selected.userComment && !selected.vendorComment && !selected.adminComment && (
+                    <p className="text-sm bg-muted p-3 rounded text-muted-foreground">No comments available</p>
+                  )}
+                  {selected.userComment && (
+                    <div>
+                      <h5 className="text-sm font-medium text-blue-600">User Comment:</h5>
+                      <p className="text-sm bg-blue-50 p-3 rounded">{selected.userComment}</p>
+                    </div>
+                  )}
+                  {selected.vendorComment && (
+                    <div>
+                      <h5 className="text-sm font-medium text-green-600">Vendor Comment:</h5>
+                      <p className="text-sm bg-green-50 p-3 rounded">{selected.vendorComment}</p>
+                    </div>
+                  )}
+                  {selected.adminComment && (
+                    <div>
+                      <h5 className="text-sm font-medium text-purple-600">Admin Comment:</h5>
+                      <p className="text-sm bg-purple-50 p-3 rounded">{selected.adminComment}</p>
                     </div>
                   )}
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* comments */}
-              <div className="space-y-4">
-                <h4 className="font-medium">Comments & Notes</h4>
-                {!selected.userComment && !selected.vendorComment && !selected.adminComment && (
-                  <p className="text-sm bg-muted p-3 rounded text-muted-foreground">No comments available</p>
-                )}
-                {selected.userComment && (
-                  <div>
-                    <h5 className="text-sm font-medium text-blue-600">User Comment:</h5>
-                    <p className="text-sm bg-blue-50 p-3 rounded">{selected.userComment}</p>
-                  </div>
-                )}
-                {selected.vendorComment && (
-                  <div>
-                    <h5 className="text-sm font-medium text-green-600">Vendor Comment:</h5>
-                    <p className="text-sm bg-green-50 p-3 rounded">{selected.vendorComment}</p>
-                  </div>
-                )}
-                {selected.adminComment && (
-                  <div>
-                    <h5 className="text-sm font-medium text-purple-600">Admin Comment:</h5>
-                    <p className="text-sm bg-purple-50 p-3 rounded">{selected.adminComment}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-2 pt-4">
-                <Button onClick={() => setIsOpen(false)} className="flex-1">
-                  Close
-                </Button>
-              </div>
+          {/* Fixed Footer */}
+          <div className="flex-shrink-0 px-6 py-4 border-t bg-gray-50">
+            <div className="flex gap-2">
+              <Button onClick={() => setIsOpen(false)} className="flex-1">
+                Close
+              </Button>
             </div>
-          )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

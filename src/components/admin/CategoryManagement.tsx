@@ -24,7 +24,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Plus, Edit, Trash2, Settings, X, Loader2, CalendarIcon, Search, RotateCcw } from 'lucide-react';
+import { Plus, Edit, Trash2, Settings, X, Loader2, CalendarIcon, Search, RotateCcw, ChevronDown, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
@@ -68,6 +68,9 @@ const CategoryManagement = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
 
+  // NEW: Expanded categories state
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+
   // Search and Date Range states - Initialize with previous month start to current month end
   const [searchText, setSearchText] = useState('');
   const [dateRange, setDateRange] = useState<DateRange | undefined>(getDefaultDateRange());
@@ -92,6 +95,19 @@ const CategoryManagement = () => {
   const subFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [subFields, setSubFields] = useState<typeof defaultFieldObj[]>([]);
+
+  // NEW: Toggle category expansion
+  const toggleCategoryExpansion = (categoryId: string) => {
+    setExpandedCategories(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(categoryId)) {
+        newSet.delete(categoryId);
+      } else {
+        newSet.add(categoryId);
+      }
+      return newSet;
+    });
+  };
 
   async function uploadImage(file: File): Promise<string> {
     const formData = new FormData();
@@ -183,7 +199,7 @@ const CategoryManagement = () => {
     if (!deletingSubcategoryId) return;
     setIsCreating(true);
     try {
-      await axiosClient.delete('subcategory/', { params: { id: deletingSubcategoryId } });
+      await axiosClient.delete('subcategory/delete', { params: { id: deletingSubcategoryId } });
       toast({
         title: 'Subcategory Deleted',
         description: 'Subcategory deleted successfully.',
@@ -677,7 +693,25 @@ const CategoryManagement = () => {
                 <CardHeader>
                   <div className="flex justify-between items-center">
                     <CardTitle className="flex items-center gap-2">
-                      {category.title || category.name}
+                      {/* NEW: Arrow button for expand/collapse */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleCategoryExpansion(category.id)}
+                        className="p-1 h-6 w-6"
+                      >
+                        {expandedCategories.has(category.id) ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )}
+                      </Button>
+                      <span 
+                        className="cursor-pointer" 
+                        onClick={() => toggleCategoryExpansion(category.id)}
+                      >
+                        {category.title || category.name}
+                      </span>
                       <Badge variant="secondary">{category.subCategoriesList?.length || 0} subcategories</Badge>
                     </CardTitle>
                     <div className="flex gap-2">
@@ -698,51 +732,55 @@ const CategoryManagement = () => {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Subcategory</TableHead>
-                        <TableHead>Custom Fields</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {category.subCategoriesList?.length ? (
-                        category.subCategoriesList.map((sub: any) => (
-                          <TableRow key={sub.id}>
-                            <TableCell className="font-medium">{sub.title}</TableCell>
-                            <TableCell>
-                              <div className="flex gap-1 flex-wrap">
-                                {sub.fieldList?.map((field: any, i: number) => (
-                                  <Badge key={i} variant="outline" className="text-xs">{field.label}</Badge>
-                                ))}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-2">
-                                <Button variant="outline" size="sm" onClick={() => handleEditSubcategory(sub, category)}>
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => openSubcategoryDeleteDialog(sub.id)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      ) : (
+                
+                {/* NEW: Conditionally show subcategories based on expanded state */}
+                {expandedCategories.has(category.id) && (
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
                         <TableRow>
-                          <TableCell colSpan={3} className="text-center text-muted-foreground">No subcategories found.</TableCell>
+                          <TableHead>Subcategory</TableHead>
+                          <TableHead>Custom Fields</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </CardContent>
+                      </TableHeader>
+                      <TableBody>
+                        {category.subCategoriesList?.length ? (
+                          category.subCategoriesList.map((sub: any) => (
+                            <TableRow key={sub.id}>
+                              <TableCell className="font-medium">{sub.title}</TableCell>
+                              <TableCell>
+                                <div className="flex gap-1 flex-wrap">
+                                  {sub.fieldList?.map((field: any, i: number) => (
+                                    <Badge key={i} variant="outline" className="text-xs">{field.label}</Badge>
+                                  ))}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex justify-end gap-2">
+                                  <Button variant="outline" size="sm" onClick={() => handleEditSubcategory(sub, category)}>
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openSubcategoryDeleteDialog(sub.id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center text-muted-foreground">No subcategories found.</TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                )}
               </Card>
             ))}
           </div>

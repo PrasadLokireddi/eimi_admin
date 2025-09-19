@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { toast } from '@/components/ui/use-toast';
 import axiosClient from '@/services/axiosClient';
 
@@ -27,21 +27,63 @@ interface NotificationResponse {
 const RecentActivity = () => {
   const [activities, setActivities] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [hasMore, setHasMore] = useState(true);
 
-  const fetchNotifications = async () => {
+  // Use useRef to maintain current values without causing re-renders
+  const activitiesRef = useRef<Notification[]>([]);
+  const totalRef = useRef(0);
+
+  // Update refs when state changes
+  useEffect(() => {
+    activitiesRef.current = activities;
+  }, [activities]);
+
+  useEffect(() => {
+    totalRef.current = total;
+  }, [total]);
+
+  const fetchNotifications = useCallback(async (page: number = 1, append: boolean = false) => {
     try {
-      setLoading(true);
+      if (page === 1) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
       const requestBody = {
-        page: 0,
-        size: 10
+        page: page,
+        size: pageSize
       };
       
       const response = await axiosClient.put('notification/all', requestBody);
       const responseData: NotificationResponse = response.data;
       
-      setActivities(responseData.data.data || []);
-      setTotal(responseData.data.total || 0);
+      const newNotifications = responseData.data.data || [];
+      const totalCount = responseData.data.total || 0;
+      
+      if (append && page > 1) {
+        setActivities(prevActivities => {
+          const existingIds = new Set(prevActivities.map(item => item.id));
+          const uniqueNewNotifications = newNotifications.filter(item => !existingIds.has(item.id));
+          const updatedActivities = [...prevActivities, ...uniqueNewNotifications];
+          
+          const hasMoreItems = updatedActivities.length < totalCount;
+          setHasMore(hasMoreItems);
+          
+          return updatedActivities;
+        });
+      } else {
+        setActivities(newNotifications);
+        setHasMore(newNotifications.length < totalCount);
+      }
+      
+      setTotal(totalCount);
+      setCurrentPage(page);
+      
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
       toast({
@@ -51,18 +93,40 @@ const RecentActivity = () => {
         duration: 3000,
       });
       
-      setActivities([]);
-      setTotal(0);
+      if (page === 1) {
+        setActivities([]);
+        setTotal(0);
+        setHasMore(false);
+      }
     } finally {
-      setLoading(false);
+      if (page === 1) {
+        setLoading(false);
+      } else {
+        setLoadingMore(false);
+      }
     }
-  };
+  }, [pageSize]);
 
   useEffect(() => {
-    fetchNotifications();
-  }, []);
+    fetchNotifications(1, false);
+  }, [fetchNotifications]);
 
-  // Helper function to determine activity color based on type
+  const handleLoadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    
+    setCurrentPage(prevPage => {
+      const nextPage = prevPage + 1;
+      fetchNotifications(nextPage, true);
+      return nextPage;
+    });
+  }, [loadingMore, hasMore, fetchNotifications]);
+
+  const handleRefresh = useCallback(() => {
+    setCurrentPage(1);
+    setHasMore(true);
+    fetchNotifications(1, false);
+  }, [fetchNotifications]);
+
   const getActivityColor = (type: string): string => {
     switch (type.toUpperCase()) {
       case 'BOOKING':
@@ -82,7 +146,6 @@ const RecentActivity = () => {
     }
   };
 
-  // Helper function to get icon based on notification type
   const getActivityIcon = (type: string): string => {
     switch (type.toUpperCase()) {
       case 'BOOKING':
@@ -102,7 +165,6 @@ const RecentActivity = () => {
     }
   };
 
-  // Helper function to format time
   const formatTime = (dateString: string): string => {
     const date = new Date(dateString);
     const now = new Date();
@@ -119,19 +181,32 @@ const RecentActivity = () => {
   };
 
   return (
-    <Card className="w-full max-w-full">
-      <CardHeader className="pb-3 sm:pb-6">
+    <Card className="w-full max-w-full h-[600px] flex flex-col">
+      {/* Fixed Header */}
+      <CardHeader className="pb-3 sm:pb-6 flex-shrink-0 border-b bg-white">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-          <CardTitle className="text-base sm:text-lg font-semibold">Recent Activity</CardTitle>
+          <CardTitle className="text-base sm:text-lg font-semibold">
+            Recent Activity
+          </CardTitle>
           {total > 0 && (
-            <span className="text-xs sm:text-sm text-muted-foreground">
-              {activities.length} of {total} notifications
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs sm:text-sm text-muted-foreground">
+                {activities.length} of {total} notifications
+              </span>
+              <button 
+                onClick={handleRefresh}
+                disabled={loading}
+                className="text-xs text-blue-600 hover:text-blue-800 font-medium px-2 py-1 rounded-md hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? '⟳' : '↻'} Refresh
+              </button>
+            </div>
           )}
         </div>
       </CardHeader>
       
-      <CardContent className="pt-0">
+      {/* Scrollable Content Area */}
+      <CardContent className="pt-0 flex-1 overflow-auto p-4">
         {loading ? (
           <div className="space-y-3 sm:space-y-4">
             {[...Array(4)].map((_, index) => (
@@ -146,7 +221,7 @@ const RecentActivity = () => {
             ))}
           </div>
         ) : activities.length > 0 ? (
-          <div className="space-y-2 sm:space-y-4">
+          <div className="space-y-2 sm:space-y-4 pb-4">
             {activities.map((activity) => (
               <div 
                 key={activity.id} 
@@ -195,37 +270,59 @@ const RecentActivity = () => {
                 </div>
               </div>
             ))}
+            
+            {/* End of results message - inside scrollable area */}
+            {!hasMore && activities.length > 0 && (
+              <div className="text-center py-4">
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 rounded-lg text-sm">
+                  <span>✅</span>
+                  <span>You've reached the end! All {total} notifications loaded.</span>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="text-center py-6 sm:py-8 px-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 sm:mb-4 rounded-full bg-muted flex items-center justify-center">
+          <div className="text-center py-6 sm:py-8 px-4 h-full flex flex-col items-center justify-center">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 mb-3 sm:mb-4 rounded-full bg-muted flex items-center justify-center">
               <span className="text-xl sm:text-2xl">🔔</span>
             </div>
             <p className="text-sm sm:text-base text-muted-foreground mb-2">No recent activity found</p>
             <button 
-              onClick={fetchNotifications}
-              className="text-xs sm:text-sm text-blue-600 hover:text-blue-800 font-medium px-3 py-1.5 rounded-md hover:bg-blue-50 transition-colors"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="text-xs sm:text-sm text-blue-600 hover:text-blue-800 font-medium px-3 py-1.5 rounded-md hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Refresh to check again
-            </button>
-          </div>
-        )}
-        
-        {/* Load more button if there are more notifications */}
-        {activities.length > 0 && activities.length < total && (
-          <div className="mt-3 sm:mt-4 text-center">
-            <button 
-              onClick={() => {
-                // You can implement pagination here
-                console.log('Load more notifications');
-              }}
-              className="text-xs sm:text-sm text-blue-600 hover:text-blue-800 font-medium px-4 py-2 rounded-md hover:bg-blue-50 transition-colors w-full sm:w-auto"
-            >
-              Load more ({total - activities.length} remaining)
+              {loading ? 'Refreshing...' : 'Refresh to check again'}
             </button>
           </div>
         )}
       </CardContent>
+
+      {/* Fixed Footer with Load More Button */}
+      {hasMore && activities.length > 0 && (
+        <div className="flex-shrink-0 p-4 border-t bg-white">
+          <button 
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+            className={`text-sm font-medium px-6 py-3 rounded-lg border transition-all duration-200 w-full ${
+              loadingMore
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed border-gray-200'
+                : 'bg-white hover:bg-blue-50 text-blue-600 hover:text-blue-700 border-blue-200 hover:border-blue-300 shadow-sm hover:shadow-md active:scale-95'
+            }`}
+          >
+            {loadingMore ? (
+              <div className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin"></div>
+                Loading...
+              </div>
+            ) : (
+              <>
+                Load More ({total - activities.length} remaining)
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </Card>
   );
 };

@@ -21,6 +21,14 @@ import { useToast } from '@/hooks/use-toast';
 import axiosClient from '@/services/axiosClient';
 import { useAuth } from '@/contexts/AuthContext';
 
+// Interface for dashboard statistics
+interface UserDashboardStats {
+  totalUsers: number;
+  activeUsers: number;
+  inactiveUsers: number;
+  suspendedUsers: number;
+}
+
 const UserManagement = () => {
   const { toast } = useToast();
   const { token } = useAuth();
@@ -35,6 +43,49 @@ const UserManagement = () => {
   const [pageNo, setPageNo] = useState<number>(1);
   const [pageSize] = useState<number>(10);
   const [totalUsers, setTotalUsers] = useState<number>(0);
+
+  // Dashboard statistics state
+  const [dashboardStats, setDashboardStats] = useState<UserDashboardStats>({
+    totalUsers: 0,
+    activeUsers: 0,
+    inactiveUsers: 0,
+    suspendedUsers: 0,
+  });
+  const [statsLoading, setStatsLoading] = useState<boolean>(false);
+
+  // Fetch dashboard statistics from API with USERS section
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      setStatsLoading(true);
+      try {
+        const response = await axiosClient.get('/admin/reports/', {
+          params: {
+            section: 'USERS'
+          }
+        });
+        
+        const data = response.data?.data || {};
+        setDashboardStats({
+          totalUsers: data.totalUsers || 0,
+          activeUsers: data.activeUsers || 0,
+          inactiveUsers: data.inactiveUsers || 0,
+          suspendedUsers: data.suspendedUsers || 0,
+        });
+      } catch (error) {
+        console.error('Failed to fetch dashboard statistics:', error);
+        toast({
+          title: 'Failed to fetch dashboard statistics',
+          description: 'Please try again later.',
+          variant: 'destructive',
+          duration: 3000,
+        });
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, [toast]);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -54,6 +105,7 @@ const UserManagement = () => {
         setNewUsers(data.data || []);
         setTotalUsers(data.total || 0);
       } catch (error) {
+        console.error('Failed to fetch users:', error);
         toast({
           title: 'Failed to fetch users',
           description: 'Please try again later.',
@@ -192,12 +244,71 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* Dashboard Statistics Cards from API with USERS section */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-green-600">2</div><p className="text-sm text-muted-foreground">Active Users</p></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-gray-600">1</div><p className="text-sm text-muted-foreground">Inactive Users</p></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-red-600">0</div><p className="text-sm text-muted-foreground">Suspended</p></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-blue-600">23</div><p className="text-sm text-muted-foreground">Total Bookings</p></CardContent></Card>
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalUsers}</div>
+                <p className="text-sm text-muted-foreground">Total Users</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-green-600">{dashboardStats.activeUsers}</div>
+                <p className="text-sm text-muted-foreground">Active Users</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-gray-600">{dashboardStats.inactiveUsers}</div>
+                <p className="text-sm text-muted-foreground">Inactive Users</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-32"></div>
+              </div>
+            ) : (
+              <>
+                <div className="text-2xl font-bold text-red-600">{dashboardStats.suspendedUsers}</div>
+                <p className="text-sm text-muted-foreground">Suspended Users</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Table or Empty Screen */}
@@ -264,10 +375,18 @@ const UserManagement = () => {
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <div className="text-sm"><div>Last: 2024-01-22</div><div className="text-muted-foreground">{user.totalBookings || 0} bookings</div></div>
+                            <div className="text-sm">
+                              <div>Last: 2024-01-22</div>
+                              <div className="text-muted-foreground">{user.totalBookings || 0} bookings</div>
+                            </div>
                           </TableCell>
                           <TableCell>
-                            <div className="text-sm"><div className="flex items-center gap-1"><Heart className="h-3 w-3" />{user.favoritesCount}</div><div className="text-muted-foreground">{user.reviewsCount || 0} reviews</div></div>
+                            <div className="text-sm">
+                              <div className="flex items-center gap-1">
+                                <Heart className="h-3 w-3" />{user.favoritesCount || 0}
+                              </div>
+                              <div className="text-muted-foreground">{user.reviewsCount || 0} reviews</div>
+                            </div>
                           </TableCell>
                           <TableCell>{user.createdTimeStamp?.split('T')[0]}</TableCell>
                           <TableCell className="text-right">
