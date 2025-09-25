@@ -33,20 +33,20 @@ const AdminDashboard = () => {
   // const { logout, user } = useAuth(); // Assuming user is available from auth context
 
   const stats = {
-    totalVendors: 142,
-    pendingVendors: 8,
-    totalProducts: 1247,
-    pendingProducts: 23,
-    totalBookings: 89,
-    todayBookings: 12,
-    totalUsers: 3421,
-    activeUsers: 2840,
-    totalLocations: 45,
-    categories: 12,
-    totalImages: 2341,
-    storageUsed: '2.4GB',
-    activeDiscounts: 15,
-    totalPackages: 8
+    totalVendors: 0,
+    pendingVendors: 0,
+    totalProducts: 0,
+    pendingProducts: 0,
+    totalBookings: 0,
+    todayBookings: 0,
+    totalUsers: 0,
+    activeUsers: 0,
+    totalLocations: 0,
+    categories: 0,
+    totalImages: 0,
+    storageUsed: '0',
+    activeDiscounts: 0,
+    totalPackages: 0
   };
 
   const navItems = [
