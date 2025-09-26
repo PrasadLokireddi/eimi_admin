@@ -386,7 +386,7 @@ const ProductManagement = () => {
   const handleApprove = async (product) => {
     try {
       const updatedProduct = { ...product, productStatus: 'APPROVED' };
-      await axiosClient.post('product', updatedProduct);
+      await axiosClient.post('product/', updatedProduct);
       toast({
         title: 'Product Approved',
         description: 'Product has been approved and is now visible to users.'
@@ -416,7 +416,7 @@ const ProductManagement = () => {
         productStatus: 'REJECTED',
         rejectionReason: rejectReason || ''
       };
-      await axiosClient.post('product', updatedProduct);
+      await axiosClient.post('product/', updatedProduct);
       toast({
         title: 'Product Rejected',
         description: 'The product has been rejected and the vendor will be notified.'
