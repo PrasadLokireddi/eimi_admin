@@ -383,7 +383,7 @@ const ProductManagement = () => {
     }
   };
 
-  const handleApprove = async (product) => {
+  const handleApprove1 = async (product) => {
     try {
       const updatedProduct = { ...product, productStatus: 'APPROVED' };
       await axiosClient.post('product/', updatedProduct);
@@ -402,13 +402,41 @@ const ProductManagement = () => {
     }
   };
 
+  const handleApprove = async (product:any) => {
+  try {
+    const payload = {
+      id: product.id,
+      status: 'APPROVED'
+    };
+
+    await axiosClient.post('product/status', payload);
+
+    toast({
+      title: 'Product Approved',
+      description: 'Product has been approved and is now visible to users.',
+      duration: 3000
+    });
+
+    fetchProducts();
+    setIsDetailsOpen(false);
+  } catch (error) {
+    toast({
+      title: 'Approval Failed',
+      description: 'Could not approve the product. Please try again.',
+      variant: 'destructive',
+      duration: 3000
+    });
+  }
+};
+
+
   const handleOpenRejectDialog = (product) => {
     setRejectProduct(product);
     setRejectReason('');
     setIsRejectDialogOpen(true);
   };
 
-  const handleConfirmReject = async () => {
+  const handleConfirmReject1 = async () => {
     if (!rejectProduct) return;
     try {
       const updatedProduct = {
@@ -433,6 +461,41 @@ const ProductManagement = () => {
       setRejectProduct(null);
     }
   };
+
+  const handleConfirmReject = async () => {
+  if (!rejectProduct) return;
+  try {
+    const payload = {
+      id: rejectProduct.id,
+      status: 'REJECTED',
+      rejectReason: rejectReason.trim() || undefined, // optional reason
+    };
+
+    await axiosClient.post('product/status', payload);
+
+    toast({
+      title: 'Product Rejected',
+      description: rejectReason
+        ? `The product has been rejected. Reason: ${rejectReason}`
+        : 'The product has been rejected and the vendor will be notified.',
+      duration: 3000,
+    });
+
+    fetchProducts();
+  } catch (error) {
+    toast({
+      title: 'Rejection Failed',
+      description: 'Could not reject the product. Please try again.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  } finally {
+    setIsRejectDialogOpen(false);
+    setRejectProduct(null);
+    setRejectReason('');
+  }
+};
+
 
   const handleViewDetails = (product) => {
     setSelectedProduct(product);
@@ -869,7 +932,7 @@ const ProductManagement = () => {
       </Dialog>
 
       {/* Reject Confirmation Dialog */}
-      <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
+      {/* <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-red-600">Reject Product</DialogTitle>
@@ -881,7 +944,7 @@ const ProductManagement = () => {
                 <span className="font-semibold">{rejectProduct.title}</span>?
               </p>
               <Textarea
-                placeholder="Optional reason for rejection..."
+                placeholder="Reason for rejection..."
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 className="min-h-[80px]"
@@ -897,7 +960,54 @@ const ProductManagement = () => {
             </div>
           )}
         </DialogContent>
-      </Dialog>
+      </Dialog> */}
+
+      {/* Reject Confirmation Dialog */}
+<Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
+  <DialogContent className="max-w-md">
+    <DialogHeader>
+      <DialogTitle className="text-red-600">Reject Product</DialogTitle>
+    </DialogHeader>
+    {rejectProduct && (
+      <div className="space-y-4">
+        <p>
+          You are about to reject the product{' '}
+          <span className="font-semibold">{rejectProduct.title}</span>.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Please provide a clear reason for rejection. This reason will be visible to the vendor.
+        </p>
+
+        <Textarea
+          placeholder="Enter the reason for rejection..."
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          className="min-h-[100px]"
+        />
+
+        <div className="flex gap-3 justify-end">
+          <Button variant="outline" onClick={() => setIsRejectDialogOpen(false)}>
+            Close
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={handleConfirmReject}
+            disabled={!rejectReason.trim()} // Make button disabled if reason is empty
+          >
+            Reject
+          </Button>
+        </div>
+
+        {!rejectReason.trim() && (
+          <p className="text-sm text-red-600 mt-1">
+            Rejection reason is required.
+          </p>
+        )}
+      </div>
+    )}
+  </DialogContent>
+</Dialog>
+
     </div>
   );
 };

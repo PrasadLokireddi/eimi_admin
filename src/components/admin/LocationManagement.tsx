@@ -99,6 +99,7 @@ const LocationManagement = () => {
   // Loading states - CHANGED: Initialize isLoadingCities as true
   const [isLoadingCities, setIsLoadingCities] = useState(true);
   const [isLoadingStates, setIsLoadingStates] = useState(false);
+   const [isDeletingCity, setDeletingCity] = useState(false);
 
   // Edit city state
   const [isEditingCity, setIsEditingCity] = useState(false);
@@ -273,6 +274,7 @@ const LocationManagement = () => {
         searchText: searchText, 
         page: 1, 
         size: 10000,
+        status:true,
         ...(filterState ? { stateIds: [filterState.id] } : {})
       };
       const response = await axiosClient.put('location/district', requestBody);
@@ -359,7 +361,7 @@ const LocationManagement = () => {
   };
 
   // Confirm City Delete
-  const handleConfirmDeleteCity = () => {
+  const handleConfirmDeleteCity1 = () => {
     if (!cityToDelete) return;
     toast({
       title: 'City Removed',
@@ -370,6 +372,38 @@ const LocationManagement = () => {
     setCityWarningDialogOpen(false);
     setCityToDelete(null);
   };
+  const handleConfirmDeleteCity = async () => {
+  if (!cityToDelete) return;
+
+  setDeletingCity(true);
+  try {
+    // Make API call to delete the city
+    await axiosClient.delete('location/districts/delete', { params: { id: cityToDelete.id } });
+
+    toast({
+      title: 'City Removed',
+      description: 'City and all its areas have been removed from the platform.',
+      duration: 3000,
+    });
+
+    // Close dialog and reset state
+    setCityWarningDialogOpen(false);
+    setCityToDelete(null);
+
+    // Optionally, refresh the city list
+    fetchCities();
+  } catch (error) {
+    toast({
+      title: 'Delete Failed',
+      description: 'Failed to delete city.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  } finally {
+    setDeletingCity(false);
+  }
+};
+
 
   const handleEditCityButton = async (city: any) => {
     setIsEditingCity(true);
@@ -1169,11 +1203,18 @@ const LocationManagement = () => {
                 }}>
                 Cancel
               </Button>
-              <Button
+              {/* <Button
                 variant="destructive"
                 onClick={handleConfirmDeleteCity}
               >
                 Delete
+              </Button> */}
+              <Button
+                variant="destructive"
+                onClick={handleConfirmDeleteCity}
+                disabled={isDeletingCity}
+              >
+                {isDeletingCity ? 'Deleting...' : 'Delete'}
               </Button>
             </div>
           </div>

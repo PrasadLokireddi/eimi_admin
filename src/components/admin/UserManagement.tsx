@@ -53,72 +53,147 @@ const UserManagement = () => {
   });
   const [statsLoading, setStatsLoading] = useState<boolean>(false);
 
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [confirmationAction, setConfirmationAction] = useState<'SUSPEND' | 'ACTIVATE' | 'INACTIVE' | null>(null);
+  const [confirmationUser, setConfirmationUser] = useState<any>(null);
+
+
   // Fetch dashboard statistics from API with USERS section
-  useEffect(() => {
-    const fetchDashboardStats = async () => {
-      setStatsLoading(true);
-      try {
-        const response = await axiosClient.get('/admin/reports/', {
-          params: {
-            section: 'USERS'
-          }
-        });
+  // useEffect(() => {
+  //   const fetchDashboardStats = async () => {
+  //     setStatsLoading(true);
+  //     try {
+  //       const response = await axiosClient.get('/admin/reports/', {
+  //         params: {
+  //           section: 'USERS'
+  //         }
+  //       });
         
-        const data = response.data?.data || {};
-        setDashboardStats({
-          totalUsers: data.totalUsers || 0,
-          activeUsers: data.activeUsers || 0,
-          inactiveUsers: data.inactiveUsers || 0,
-          suspendedUsers: data.suspendedUsers || 0,
-        });
-      } catch (error) {
-        console.error('Failed to fetch dashboard statistics:', error);
-        toast({
-          title: 'Failed to fetch dashboard statistics',
-          description: 'Please try again later.',
-          variant: 'destructive',
-          duration: 3000,
-        });
-      } finally {
-        setStatsLoading(false);
-      }
+  //       const data = response.data?.data || {};
+  //       setDashboardStats({
+  //         totalUsers: data.totalUsers || 0,
+  //         activeUsers: data.activeUsers || 0,
+  //         inactiveUsers: data.inactiveUsers || 0,
+  //         suspendedUsers: data.suspendedUsers || 0,
+  //       });
+  //     } catch (error) {
+  //       console.error('Failed to fetch dashboard statistics:', error);
+  //       toast({
+  //         title: 'Failed to fetch dashboard statistics',
+  //         description: 'Please try again later.',
+  //         variant: 'destructive',
+  //         duration: 3000,
+  //       });
+  //     } finally {
+  //       setStatsLoading(false);
+  //     }
+  //   };
+
+  //   fetchDashboardStats();
+  // }, [toast]);
+
+  // useEffect(() => {
+  //   const fetchUsers = async () => {
+  //     if (searchText && searchText.length < 3) return;
+
+  //     setIsLoading(true);
+  //     try {
+  //       const requestBody = {
+  //         searchText: searchText,
+  //         status: filterStatus === 'all' ? null : filterStatus,
+  //         page: pageNo,
+  //         size: pageSize,
+  //       };
+
+  //       const response = await axiosClient.put(`user/all`, requestBody);
+  //       const data = response.data?.data || {};
+  //       setNewUsers(data.data || []);
+  //       setTotalUsers(data.total || 0);
+  //     } catch (error) {
+  //       console.error('Failed to fetch users:', error);
+  //       toast({
+  //         title: 'Failed to fetch users',
+  //         description: 'Please try again later.',
+  //         variant: 'destructive',
+  //         duration: 3000,
+  //       });
+  //     } finally {
+  //       setIsLoading(false);
+  //     }
+  //   };
+
+  //   if (token) fetchUsers();
+  // }, [token, toast, pageNo, pageSize, filterStatus, searchText]);
+
+  // Fetch user list
+const fetchUsers = async () => {
+  if (searchText && searchText.length < 3) return;
+
+  setIsLoading(true);
+  try {
+    const requestBody = {
+      searchText: searchText,
+      status: filterStatus === 'all' ? null : filterStatus,
+      page: pageNo,
+      size: pageSize,
     };
 
+    const response = await axiosClient.put(`user/all`, requestBody, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+
+    const data = response.data?.data || {};
+    setNewUsers(data.data || []);
+    setTotalUsers(data.total || 0);
+  } catch (error) {
+    console.error('Failed to fetch users:', error);
+    toast({
+      title: 'Failed to fetch users',
+      description: 'Please try again later.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+// Fetch dashboard statistics
+const fetchDashboardStats = async () => {
+  setStatsLoading(true);
+  try {
+    const response = await axiosClient.get('/admin/reports/', {
+      params: { section: 'USERS' },
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    const data = response.data?.data || {};
+    setDashboardStats({
+      totalUsers: data.totalUsers || 0,
+      activeUsers: data.activeUsers || 0,
+      inactiveUsers: data.inactiveUsers || 0,
+      suspendedUsers: data.suspendedUsers || 0,
+    });
+  } catch (error) {
+    console.error('Failed to fetch dashboard statistics:', error);
+    toast({
+      title: 'Failed to fetch dashboard statistics',
+      description: 'Please try again later.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  } finally {
+    setStatsLoading(false);
+  }
+};
+
+useEffect(() => {
+  if (token) {
+    fetchUsers();
     fetchDashboardStats();
-  }, [toast]);
+  }
+}, [token, pageNo, pageSize, filterStatus, searchText]);
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      if (searchText && searchText.length < 3) return;
-
-      setIsLoading(true);
-      try {
-        const requestBody = {
-          searchText: searchText,
-          status: filterStatus === 'all' ? null : filterStatus,
-          page: pageNo,
-          size: pageSize,
-        };
-
-        const response = await axiosClient.put(`user/all`, requestBody);
-        const data = response.data?.data || {};
-        setNewUsers(data.data || []);
-        setTotalUsers(data.total || 0);
-      } catch (error) {
-        console.error('Failed to fetch users:', error);
-        toast({
-          title: 'Failed to fetch users',
-          description: 'Please try again later.',
-          variant: 'destructive',
-          duration: 3000,
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (token) fetchUsers();
-  }, [token, toast, pageNo, pageSize, filterStatus, searchText]);
 
   const totalPages = Math.ceil(totalUsers / pageSize);
 
@@ -131,21 +206,50 @@ const UserManagement = () => {
     }
   };
 
-  const handleActivate = (userId: number) => {
-    toast({
-      title: 'User Activated',
-      description: 'User account has been activated successfully.',
-      duration: 3000,
-    });
-  };
+const openConfirmation = (user: any, action: 'SUSPEND' | 'ACTIVATE' | 'INACTIVE') => {
+  console.log('openConfirmation called', user, action);
+  setConfirmationUser(user);
+  setConfirmationAction(action);
+  setConfirmationOpen(true);
+};
 
-  const handleSuspend = (userId: number) => {
+  
+const handleActivate = (userId: string) => updateUserStatus(userId, 'ACTIVE');
+const handleSuspend = (userId: string) => updateUserStatus(userId, 'SUSPENDED');
+const handleSetInactive = (userId: string) => updateUserStatus(userId, 'INACTIVE');
+
+
+  // Function to update user status via API
+const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED') => {
+  try {
+    await axiosClient.put(
+      '/user/status',
+      null,
+      {
+        params: { id: userId, status: status }
+      }
+    );
+
     toast({
-      title: 'User Suspended',
-      description: 'User account has been suspended.',
+      title: `User ${status === 'ACTIVE' ? 'Activated' : status === 'SUSPENDED' ? 'Suspended' : 'Set Inactive'}`,
+      description: `User status has been updated to ${status}.`,
       duration: 3000,
     });
-  };
+
+    // Refresh user table and stats
+    fetchUsers();
+    fetchDashboardStats();
+  } catch (error) {
+    console.error('Failed to update user status:', error);
+    toast({
+      title: 'Failed to update status',
+      description: 'Please try again.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  }
+};
+
 
   const handleViewDetails = (user: any) => {
     setSelectedUser(user);
@@ -359,7 +463,23 @@ const UserManagement = () => {
                               </Avatar>
                               <div>
                                 <div className="font-medium">{contact.name || 'Unknown'}</div>
-                                <div className="text-sm text-muted-foreground">Hyderabad</div>
+                                <div className="text-sm text-muted-foreground">
+                                  {user.addressDetails
+                                    ? user.addressDetails.addressDescription?.trim() ||
+                                    [
+                                      user.addressDetails.addressLine,
+                                      user.addressDetails.locality,
+                                      user.addressDetails.city,
+                                      user.addressDetails.state,
+                                      user.addressDetails.country,
+                                      user.addressDetails.pinCode ? user.addressDetails.pinCode : null
+                                    ]
+                                      .filter(Boolean)
+                                      .join(', ')
+                                    : 'No address provided'}
+                                </div>
+                                
+                                  
                               </div>
                             </div>
                           </TableCell>
@@ -389,23 +509,44 @@ const UserManagement = () => {
                             </div>
                           </TableCell>
                           <TableCell>{user.createdTimeStamp?.split('T')[0]}</TableCell>
+                                    
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
-                              <Button variant="outline" size="sm" onClick={() => handleViewDetails(user)}>
-                                <Eye className="h-4 w-4" />
+                              {/* View Details: Blue Eye Icon */}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="p-2 rounded-full hover:bg-blue-100"
+                                onClick={() => handleViewDetails(user)}
+                              >
+                                <Eye className="h-5 w-5 text-blue-600" />
                               </Button>
-                            
-                              {user.status === 'ACTIVE' ? (
-                                <Button variant="outline" size="sm" onClick={() => handleSuspend(user.id)}>
-                                  <UserX className="h-4 w-4 text-red-600" />
+
+                              {/* Toggle Active / Inactive */}
+                              {user.status === 'INACTIVE' ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="p-2 rounded-full hover:bg-green-100"
+                                  onClick={() => openConfirmation(user, 'ACTIVATE')}
+                                >
+                                  <UserCheck className="h-5 w-5 text-green-600" />
                                 </Button>
                               ) : (
-                                <Button variant="outline" size="sm" onClick={() => handleActivate(user.id)}>
-                                  <UserCheck className="h-4 w-4 text-green-600" />
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="p-2 rounded-full hover:bg-red-100"
+                                  onClick={() => openConfirmation(user, 'INACTIVE')}
+                                >
+                                  <UserX className="h-5 w-5 text-red-600" />
                                 </Button>
                               )}
                             </div>
                           </TableCell>
+
+
+
                         </TableRow>
                       );
                     })
@@ -444,7 +585,7 @@ const UserManagement = () => {
                   <h4 className="font-medium mb-3">Account Activity</h4>
                   <div className="space-y-2 text-sm">
                     <div><span className="font-medium">Join Date:</span> {selectedUser.createdTimeStamp?.split('T')[0] || 'N/A'}</div>
-                    <div><span className="font-medium">Last Active:</span> 2024-01-22</div>
+                    <div><span className="font-medium">Last Active:</span> {selectedUser.uupdatedTimeStamp?.split('T')[0] || 'N/A'}</div>
                     <div><span className="font-medium">Total Bookings:</span> {selectedUser.totalBookings || 0}</div>
                     <div><span className="font-medium">Completed:</span> {selectedUser.completedBookings || 0}</div>
                     <div><span className="font-medium">Reviews Given:</span> {selectedUser.reviewsCount || 0}</div>
@@ -452,15 +593,29 @@ const UserManagement = () => {
                 </div>
               </div>
               <div className="flex gap-2 pt-4">
-                {selectedUser.status === 'ACTIVE' ? (
-                  <Button variant="outline" onClick={() => handleSuspend(selectedUser.id)} className="flex-1">
+               {selectedUser.status === 'ACTIVE' ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      openConfirmation(selectedUser, 'SUSPEND');
+                      setIsDetailsOpen(false); // Close details dialog immediately
+                    }}
+                    className="flex-1"
+                  >
                     Suspend User
                   </Button>
                 ) : (
-                  <Button onClick={() => handleActivate(selectedUser.id)} className="flex-1">
+                  <Button
+                    onClick={() => {
+                      openConfirmation(selectedUser, 'ACTIVATE');
+                      setIsDetailsOpen(false); // Close details dialog immediately
+                    }}
+                    className="flex-1"
+                  >
                     Activate User
                   </Button>
                 )}
+
                 <Button variant="outline" onClick={() => setIsDetailsOpen(false)} className="flex-1">
                   Close
                 </Button>
@@ -469,6 +624,115 @@ const UserManagement = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm User Status Change</DialogTitle>
+          </DialogHeader>
+
+          {confirmationUser && (
+            <div className="space-y-4">
+              {/* Determine Action Text and Color */}
+              {(() => {
+                let actionText = '';
+                let actionColor = '';
+                switch (confirmationAction) {
+                  case 'ACTIVATE':
+                    actionText = 'Activate';
+                    actionColor = 'text-green-600';
+                    break;
+                  case 'INACTIVE':
+                    actionText = 'Set Inactive';
+                    actionColor = 'text-red-600';
+                    break;
+                  case 'SUSPEND':
+                    actionText = 'Suspend';
+                    actionColor = 'text-red-600';
+                    break;
+                  default:
+                    actionText = 'Update';
+                    actionColor = 'text-gray-600';
+                }
+                return (
+                  <p className="text-sm text-gray-700">
+                    You are about to{' '}
+                    <span className={`font-semibold ${actionColor}`}>{actionText}</span> the following user:
+                  </p>
+                );
+              })()}
+
+              {/* User Details */}
+              <div className="p-4 bg-gray-50 rounded-lg flex items-center gap-4">
+                <Avatar className="h-10 w-10">
+                  <div className="bg-primary/10 w-full h-full flex items-center justify-center text-primary font-medium">
+                    {(confirmationUser.contactDetails?.name || 'U').charAt(0)}
+                  </div>
+                </Avatar>
+                <div className="text-sm">
+                  <div className="font-medium">{confirmationUser.contactDetails?.name || 'Unknown'}</div>
+                  <div className="text-gray-500">{confirmationUser.contactDetails?.email || '-'}</div>
+                  <div className="text-gray-500">{confirmationUser.contactDetails?.mobile || '-'}</div>
+                  <div className="mt-1">
+                    Current Status:{' '}
+                    <span
+                      className={`font-semibold ${confirmationUser.status === 'ACTIVE'
+                          ? 'text-green-600'
+                          : confirmationUser.status === 'INACTIVE'
+                            ? 'text-red-600'
+                            : confirmationUser.status === 'SUSPENDED'
+                              ? 'text-red-600'
+                              : 'text-gray-600'
+                        }`}
+                    >
+                      {confirmationUser.status || 'N/A'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" onClick={() => setConfirmationOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  className={`${confirmationAction === 'ACTIVATE'
+                      ? 'bg-green-600 hover:bg-green-700'
+                      : 'bg-red-600 hover:bg-red-700'
+                    } text-white`}
+                  onClick={async () => {
+                    if (!confirmationUser || !confirmationAction) return;
+
+                    try {
+                      let statusToUpdate: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' =
+                        confirmationAction === 'ACTIVATE'
+                          ? 'ACTIVE'
+                          : confirmationAction === 'INACTIVE'
+                            ? 'INACTIVE'
+                            : 'SUSPENDED';
+
+                      await updateUserStatus(confirmationUser.id, statusToUpdate);
+                      setConfirmationOpen(false);
+                      setSelectedUser(null);
+                    } catch (error) {
+                      setConfirmationOpen(false);
+                    }
+                  }}
+                >
+                  {confirmationAction === 'ACTIVATE'
+                    ? 'Activate'
+                    : confirmationAction === 'INACTIVE'
+                      ? 'Set Inactive'
+                      : 'Suspend'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+
     </div>
   );
 };

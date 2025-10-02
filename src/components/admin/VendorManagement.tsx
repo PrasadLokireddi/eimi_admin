@@ -55,73 +55,92 @@ const VendorManagement = () => {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchText, setSearchText] = useState('');
+  
+  const [vendorStats, setVendorStats] = useState<{
+  totalProducts: number;
+  approvedProducts: number;
+  rejectedProducts: number;
+  pendingProducts: number;
+}>({
+  totalProducts: 0,
+  approvedProducts: 0,
+  rejectedProducts: 0,
+  pendingProducts: 0,
+});
+const [vendorStatsLoading, setVendorStatsLoading] = useState(false);
+
+const [confirmationOpen, setConfirmationOpen] = useState(false);
+const [confirmationAction, setConfirmationAction] = useState<'SUSPEND' | 'ACTIVATE' | 'INACTIVE' | null>(null);
+const [confirmationVendor, setConfirmationVendor] = useState<any>(null);
+
 
   // Fetch dashboard statistics
-  useEffect(() => {
-    const fetchDashboardStats = async () => {
-      setStatsLoading(true);
-      try {
-        const response = await axiosClient.get('/admin/reports/', {
-          params: {
-            section: 'VENDORS'
-          }
-        });
-        
-        const data = response.data?.data || {};
-        setDashboardStats({
-          totalVendors: data.totalVendors || 0,
-          activeVendors: data.activeVendors || 0,
-          inactiveVendors: data.inactiveVendors || 0,
-          suspendedVendors: data.suspendedVendors || 0,
-          totalProducts: data.totalProducts || 0,
-          approvedProducts: data.approvedProducts || 0,
-          rejectedProducts: data.rejectedProducts || 0,
-          pendingProducts: data.pendingProducts || 0,
-        });
-      } catch (error) {
-        toast({
-          title: 'Failed to fetch dashboard statistics',
-          description: 'Please try again later.',
-          variant: 'destructive',
-          duration: 3000,
-        });
-      } finally {
-        setStatsLoading(false);
-      }
+ const fetchDashboardStats = async () => {
+  setStatsLoading(true);
+  try {
+    const response = await axiosClient.get('/admin/reports/', {
+      params: { section: 'VENDORS' }
+    });
+
+    const data = response.data?.data || {};
+    setDashboardStats({
+      totalVendors: data.totalVendors || 0,
+      activeVendors: data.activeVendors || 0,
+      inactiveVendors: data.inactiveVendors || 0,
+      suspendedVendors: data.suspendedVendors || 0,
+      totalProducts: data.totalProducts || 0,
+      approvedProducts: data.approvedProducts || 0,
+      rejectedProducts: data.rejectedProducts || 0,
+      pendingProducts: data.pendingProducts || 0,
+    });
+  } catch (error) {
+    toast({
+      title: 'Failed to fetch dashboard statistics',
+      description: 'Please try again later.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  } finally {
+    setStatsLoading(false);
+  }
+};
+
+// Then call it in useEffect
+useEffect(() => {
+  fetchDashboardStats();
+}, [toast]);
+
+  const fetchVendors = async () => {
+  setIsLoading(true);
+  try {
+    const requestBody = {
+      searchText,
+      status: filterStatus === 'all' ? null : filterStatus,
+      page: pageNo,
+      size: pageSize,
     };
 
-    fetchDashboardStats();
-  }, [toast]);
+    const response = await axiosClient.put('vendor/all', requestBody);
+    const data = response.data?.data || {};
+    setVendors(data.data || []);
+    setTotalVendors(data.total || 0);
+  } catch (error) {
+    toast({
+      title: 'Failed to fetch vendors',
+      description: 'Please try again later.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+
 
   useEffect(() => {
-    const fetchVendors = async () => {
-      setIsLoading(true);
-      try {
-        const requestBody = {
-          searchText,
-          status: filterStatus === 'all' ? null : filterStatus,
-          page: pageNo,
-          size: pageSize,
-        };
-
-        const response = await axiosClient.put('vendor/all', requestBody);
-        const data = response.data?.data || {};
-        setVendors(data.data || []);
-        setTotalVendors(data.total || 0);
-      } catch (error) {
-        toast({
-          title: 'Failed to fetch vendors',
-          description: 'Please try again later.',
-          variant: 'destructive',
-          duration: 3000,
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchVendors();
-  }, [toast, pageNo, pageSize, filterStatus, searchText]);
+  fetchVendors();
+}, [toast, pageNo, pageSize, filterStatus, searchText]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -138,12 +157,76 @@ const VendorManagement = () => {
     setIsDetailsOpen(true);
   };
 
+  // Function to open confirmation dialog
+const openConfirmation = (vendor: any, action: 'SUSPEND' | 'ACTIVATE' | 'INACTIVE') => {
+  setConfirmationVendor(vendor);
+  setConfirmationAction(action);
+  setConfirmationOpen(true);
+};
+
+// Function to update vendor status
+const updateVendorStatus = async (vendorId: string, status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED') => {
+  try {
+    await axiosClient.put('/vendor/status', null, { params: { id: vendorId, status } });
+    toast({
+      title: `Vendor ${status === 'ACTIVE' ? 'Activated' : status === 'SUSPENDED' ? 'Suspended' : 'Set Inactive'}`,
+      description: `Vendor status has been updated to ${status}.`,
+      duration: 3000,
+    });
+    // Refresh vendor list and dashboard
+    fetchVendors();
+    fetchDashboardStats();
+  } catch (error) {
+    toast({
+      title: 'Failed to update vendor status',
+      description: 'Please try again.',
+      variant: 'destructive',
+      duration: 3000,
+    });
+  }
+};
+
   const statusCounts = vendors.reduce((acc, v) => {
     acc[v.status] = (acc[v.status] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
 
   const totalPages = Math.max(1, Math.ceil(totalVendors / pageSize));
+
+// Function to record vendor view and fetch stats
+const recordVendorView = async (vendorId: string) => {
+  setVendorStatsLoading(true);
+  try {
+     const response = await axiosClient.get('vendor/reports', {
+          params: {
+            id: vendorId
+          }
+        });
+
+    const data = response.data?.data || {};
+    setVendorStats({
+      totalProducts: data.totalProducts || 0,
+      approvedProducts: data.approvedProducts || 0,
+      rejectedProducts: data.rejectedProducts || 0,
+      pendingProducts: data.pendingProducts || 0,
+    });
+  } catch (error) {
+    console.error('Failed to record vendor view:', error);
+    setVendorStats({
+      totalProducts: 0,
+      approvedProducts: 0,
+      rejectedProducts: 0,
+      pendingProducts: 0,
+    });
+  } finally {
+    setVendorStatsLoading(false);
+  }
+};
+useEffect(() => {
+  if (isDetailsOpen && selectedVendor?.id) {
+    recordVendorView(selectedVendor.id);
+  }
+}, [isDetailsOpen, selectedVendor]);
 
   const handleApprove = (vendorId: number) => {
     toast({
@@ -158,6 +241,7 @@ const VendorManagement = () => {
       description: "Vendor application has been rejected.",
     });
   };
+
 
   const renderPagination = () => {
     const pages = [];
@@ -360,31 +444,48 @@ const VendorManagement = () => {
                       <TableCell>{vendor.createdTimeStamp?.split('T')[0]}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm" onClick={() => handleViewDetails(vendor)}>
-                            <Eye className="h-4 w-4" />
+                          {/* View Details */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="p-2 rounded-full hover:bg-blue-100"
+                            onClick={() => handleViewDetails(vendor)}
+                          >
+                            <Eye className="h-5 w-5 text-blue-600" />
                           </Button>
-                          {vendor.status === 'PENDING' && (
-                            <>
-                              <Button variant="outline" size="sm" onClick={() => handleApprove(vendor.id)}>
-                                <Check className="h-4 w-4 text-green-600" />
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => handleReject(vendor.id)}>
-                                <X className="h-4 w-4 text-red-600" />
-                              </Button>
-                            </>
-                          )}
-                          {vendor.status === 'APPROVED' && (
-                            <Button variant="outline" size="sm">
-                              <UserX className="h-4 w-4" />
+
+                          {/* Toggle Active / Inactive / Suspend */}
+                          {vendor.status === 'INACTIVE' ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-2 rounded-full hover:bg-green-100"
+                              onClick={() => openConfirmation(vendor, 'ACTIVATE')}
+                            >
+                              <UserCheck className="h-5 w-5 text-green-600" />
                             </Button>
-                          )}
-                          {vendor.status === 'DISABLED' && (
-                            <Button variant="outline" size="sm">
-                              <UserCheck className="h-4 w-4" />
+                          ) : vendor.status === 'ACTIVE' ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-2 rounded-full hover:bg-red-100"
+                              onClick={() => openConfirmation(vendor, 'INACTIVE')}
+                            >
+                              <UserX className="h-5 w-5 text-red-600" />
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-2 rounded-full hover:bg-red-100"
+                              onClick={() => openConfirmation(vendor, 'ACTIVATE')}
+                            >
+                              <UserCheck className="h-5 w-5 text-green-600" />
                             </Button>
                           )}
                         </div>
                       </TableCell>
+
                     </TableRow>
                   ))}
                 </TableBody>
@@ -432,20 +533,20 @@ const VendorManagement = () => {
                 <div className="grid grid-cols-3 gap-4">
                   <Card>
                     <CardContent className="p-3 text-center">
-                      <div className="text-xl font-bold">{selectedVendor.totalProducts}</div>
+                      <div className="text-xl font-bold">{vendorStats.totalProducts}</div>
                       <div className="text-sm text-muted-foreground">Total Products</div>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-3 text-center">
-                      <div className="text-xl font-bold text-green-600">{selectedVendor.approvedProducts}</div>
+                      <div className="text-xl font-bold text-green-600">{vendorStats.approvedProducts}</div>
                       <div className="text-sm text-muted-foreground">Approved</div>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-3 text-center">
                       <div className="text-xl font-bold text-yellow-600">
-                        {selectedVendor.rejectedProducts}
+                        {vendorStats.rejectedProducts}
                       </div>
                       <div className="text-sm text-muted-foreground">Pending</div>
                     </CardContent>
@@ -453,18 +554,101 @@ const VendorManagement = () => {
                 </div>
               </div>
 
-              <div className="flex gap-2 pt-4">
-                <Button onClick={() => handleApprove(selectedVendor.id)} className="flex-1">
-                  Approve Vendor
+              <div className="flex gap-2 pt-4 justify-end">
+                <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>
+                  Back
                 </Button>
-                <Button variant="outline" onClick={() => handleReject(selectedVendor.id)} className="flex-1">
-                  Reject Vendor
+                <Button
+                  className={`text-white ${selectedVendor?.status === 'SUSPENDED' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}
+                  onClick={() => {
+                    if (!selectedVendor) return;
+                    openConfirmation(
+                      selectedVendor,
+                      selectedVendor.status === 'SUSPENDED' ? 'ACTIVATE' : 'SUSPEND'
+                    );
+                    setIsDetailsOpen(false); // Close details when opening confirmation
+                  }}
+                >
+                  {selectedVendor?.status === 'SUSPENDED' ? 'Activate Vendor' : 'Suspend Vendor'}
+                </Button>
+              </div>
+
+
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Vendor Status Change</DialogTitle>
+          </DialogHeader>
+          {confirmationVendor && (
+            <div className="space-y-4">
+              <p className="text-sm text-gray-700">
+                You are about to{' '}
+                <span
+                  className={`font-semibold ${confirmationAction === 'ACTIVATE' ? 'text-green-600' : 'text-red-600'
+                    }`}
+                >
+                  {confirmationAction === 'ACTIVATE' ? 'Activate' : confirmationAction === 'SUSPEND' ? 'Suspend' : 'Set Inactive'}
+                </span>{' '}
+                the following vendor:
+              </p>
+
+              <div className="p-4 bg-gray-50 rounded-lg flex items-center gap-4">
+                <Avatar className="h-10 w-10">
+                  <div className="bg-primary/10 w-full h-full flex items-center justify-center text-primary font-medium">
+                    {(confirmationVendor.contactDetails?.name || 'V').charAt(0)}
+                  </div>
+                </Avatar>
+                <div className="text-sm">
+                  <div className="font-medium">{confirmationVendor.contactDetails?.name || 'Unknown'}</div>
+                  <div className="text-gray-500">{confirmationVendor.contactDetails?.email || '-'}</div>
+                  <div className="text-gray-500">{confirmationVendor.contactDetails?.mobile || '-'}</div>
+                  <div className="mt-1">
+                    Current Status:{' '}
+                    <span
+                      className={`font-semibold ${confirmationVendor.status === 'ACTIVE'
+                          ? 'text-green-600'
+                          : confirmationVendor.status === 'INACTIVE'
+                            ? 'text-red-600'
+                            : 'text-gray-600'
+                        }`}
+                    >
+                      {confirmationVendor.status || 'N/A'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" onClick={() => setConfirmationOpen(false)}>Cancel</Button>
+                <Button
+                  className={`${confirmationAction === 'ACTIVATE'
+                      ? 'bg-green-600 hover:bg-green-700'
+                      : 'bg-red-600 hover:bg-red-700'
+                    } text-white`}
+                  onClick={async () => {
+                    if (!confirmationVendor || !confirmationAction) return;
+                    let statusToUpdate: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' =
+                      confirmationAction === 'ACTIVATE'
+                        ? 'ACTIVE'
+                        : confirmationAction === 'INACTIVE'
+                          ? 'INACTIVE'
+                          : 'SUSPENDED';
+                    await updateVendorStatus(confirmationVendor.id, statusToUpdate);
+                    setConfirmationOpen(false);
+                  }}
+                >
+                  {confirmationAction === 'ACTIVATE' ? 'Activate' : confirmationAction === 'SUSPEND' ? 'Suspend' : 'Set Inactive'}
                 </Button>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
     </div>
   );
 };

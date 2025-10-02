@@ -168,7 +168,7 @@ const CategoryManagement = () => {
     if (!deletingCategoryId) return;
     setIsCreating(true);
     try {
-      await axiosClient.delete('category/', { params: { id: deletingCategoryId } });
+      await axiosClient.delete('category/delete', { params: { id: deletingCategoryId } });
       toast({
         title: 'Category Deleted',
         description: 'Category deleted successfully.',
