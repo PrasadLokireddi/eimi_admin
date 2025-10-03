@@ -16,8 +16,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate', // Automatically updates service worker
       manifest: {
-        name: 'Eimi Buy Or Sell',          // Full app name
-        short_name: 'Eimi Buy Or Sell',           // Short name for icons
+        name: 'Eimi Buy Or Sell Admin',          // Full app name
+        short_name: 'Admin',           // Short name for icons
         start_url: '/',                // Where the app starts
         display: 'standalone',         // Looks like a native app, no browser UI
         background_color: '#ffffff',   // Splash screen background
