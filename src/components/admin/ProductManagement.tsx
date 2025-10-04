@@ -575,29 +575,36 @@ const ProductManagement = () => {
 
   return (
     <div className="p-2 md:p-4 space-y-6">
-      {/* Filters */}
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Product Management</h2>
-        <div className="flex gap-4">
-          <div className="relative">
+    
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+        {/* Title and Search Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 w-full sm:w-auto">
+          <h2 className="text-2xl font-bold">Product Management</h2>
+
+          <div className="relative w-full sm:w-64 mt-2 sm:mt-0">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search products..."
-              className="pl-10 w-64"
+              className="pl-10 w-full"
               value={searchText}
               onChange={(e) => {
-                setPageNo(1); // Reset to first page when searching
+                setPageNo(1);
                 setSearchText(e.target.value);
               }}
             />
           </div>
+        </div>
 
-          {/* ✅ Category Filter using API list */}
-          <Select value={filterCategory} onValueChange={(value) => {
-            setFilterCategory(value);
-            setPageNo(1); // Reset to first page when filter changes
-          }}>
-            <SelectTrigger className="w-40">
+        {/* Filters Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 w-full sm:w-auto">
+          <Select
+            value={filterCategory}
+            onValueChange={(value) => {
+              setFilterCategory(value);
+              setPageNo(1);
+            }}
+          >
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
@@ -610,9 +617,8 @@ const ProductManagement = () => {
             </SelectContent>
           </Select>
 
-          {/* ✅ Updated Status Filter - properly handles uppercase conversion */}
           <Select value={filterStatus} onValueChange={handleStatusChange}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-full">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue />
             </SelectTrigger>
@@ -626,10 +632,11 @@ const ProductManagement = () => {
         </div>
       </div>
 
+
       {/* Dashboard Statistics Cards from API */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -645,7 +652,7 @@ const ProductManagement = () => {
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -661,7 +668,7 @@ const ProductManagement = () => {
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -677,7 +684,7 @@ const ProductManagement = () => {
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -931,36 +938,7 @@ const ProductManagement = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Reject Confirmation Dialog */}
-      {/* <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-red-600">Reject Product</DialogTitle>
-          </DialogHeader>
-          {rejectProduct && (
-            <div className="space-y-4">
-              <p>
-                Are you sure you want to reject the product{' '}
-                <span className="font-semibold">{rejectProduct.title}</span>?
-              </p>
-              <Textarea
-                placeholder="Reason for rejection..."
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                className="min-h-[80px]"
-              />
-              <div className="flex gap-3 justify-end">
-                <Button variant="outline" onClick={() => setIsRejectDialogOpen(false)}>
-                  Close
-                </Button>
-                <Button variant="destructive" onClick={handleConfirmReject}>
-                  Reject
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog> */}
+   
 
       {/* Reject Confirmation Dialog */}
 <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>

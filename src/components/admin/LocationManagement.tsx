@@ -14,10 +14,11 @@ import {
   Dialog, DialogContent, DialogHeader,
   DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, MapPin, AlertTriangle, Search, Building2, ChevronDown, X, Map } from 'lucide-react';
+import { Plus, Edit, Trash2, MapPin, AlertTriangle, Search, Building2, ChevronDown,ChevronUp, X, Map } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import axiosClient from '@/services/axiosClient';
 import MapPicker from '../ui/MapPicker'; // Adjust path as needed
+
 
 // Interface for dashboard statistics
 interface LocationDashboardStats {
@@ -138,6 +139,9 @@ const LocationManagement = () => {
     totalVendors : 0
   });
   const [statsLoading, setStatsLoading] = useState<boolean>(false);
+
+  const [expandedCities, setExpandedCities] = useState<{ [cityId: string]: boolean }>({});
+
 
   // Google Maps API Key - replace with your actual key
   const GOOGLE_MAPS_API_KEY = "AIzaSyDjOcdDo78v7TuPUrmdX-UxAUjOx5J7KQU";
@@ -551,110 +555,97 @@ const LocationManagement = () => {
     setFilterState(null);
   };
 
+  const toggleCityExpand = (cityId: string) => {
+  setExpandedCities(prev => ({
+    ...prev,
+    [cityId]: !prev[cityId],
+  }));
+};
+
+
   return (
     <div className="h-screen overflow-hidden">
-      <div className="sticky top-0 z-10 bg-white border-b shadow-sm">
-        <div className="flex flex-col lg:flex-row gap-4 justify-between items-center py-4 px-2 md:px-4">
+      <div className="sticky top-4 z-10 bg-white shadow-sm">
+         {/* Title */}
+        <div className="col-span-1 px-3">
           <h2 className="text-2xl font-bold">Location Management</h2>
-          
-          {/* Search Bar, State Filter and Add Button Container */}
-          <div className="flex flex-col md:flex-row gap-3 w-full lg:w-auto">
-            {/* Search Bar */}
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search cities..."
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                className="pl-10"
-              />
-            </div>
+        </div>
 
-            {/* State Filter Dropdown */}
-            <div className="relative w-full md:w-48">
-              <button
-                type="button"
-                onClick={() => setShowFilterStateDropdown(!showFilterStateDropdown)}
-                className="w-full p-2 border rounded flex items-center justify-between bg-white hover:bg-gray-50 transition-colors text-sm"
-                disabled={isLoadingStates}
-              >
-                <span className="flex items-center gap-2 truncate">
-                  {filterState ? (
-                    <>
-                      {filterState.name}
-                    </>
-                  ) : (
-                    'All States'
-                  )}
-                </span>
-                <ChevronDown className="h-4 w-4 flex-shrink-0" />
-              </button>
-              {showFilterStateDropdown && (
-                <ul className="absolute z-20 w-full bg-white border mt-1 rounded shadow-lg max-h-60 overflow-y-auto">
-                  <li
-                    onClick={() => handleFilterStateSelect('')}
-                    className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm border-b"
-                  >
-                    All States
-                  </li>
-                  {allStates.map((state: any) => (
-                    <li
-                      key={state.id}
-                      onClick={() => handleFilterStateSelect(state)}
-                      className="px-4 py-2 hover:bg-gray-100 flex justify-between cursor-pointer text-sm"
-                    >
-                      <span className="truncate">{state.name}</span>
-                      {filterState?.id === state.id && (
-                        <svg className="h-4 w-4 text-primary flex-shrink-0" viewBox="0 0 24 24">
-                          <path fill="currentColor" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+        {/* Dashboard Statistics Cards + Add City Button */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-2 py-2 md:px-4 pb-4 items-stretch">
+
+          {/* Card 1: Total Cities */}
+          <Card className="flex flex-col justify-center">
+            <CardContent className="px-2 py-3 flex flex-col items-center text-center">
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalCites}</div>
+                  <p className="text-sm text-muted-foreground">Total Cities</p>
+                </>
               )}
-            </div>
-            
-            {/* Add City Button */}
-            <Dialog
-              open={isDialogOpen}
-              onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (open) {
-                  if (!isEditingCity) {
-                    setSelectedCountry(null);
-                    setSelectedState(null);
-                    setSelectedCityObj(null);
-                    setStates([]);
-                  }
-                } else {
-                  setIsEditingCity(false);
-                  setCityBeingEdited(null);
-                  setSelectedCountry(null);
-                  setSelectedState(null);
-                  setSelectedCityObj(null);
-                  setStates([]);
-                }
-              }}
-            >
+            </CardContent>
+          </Card>
+
+          {/* Card 2: Total Areas */}
+          <Card className="flex flex-col justify-center">
+            <CardContent className="px-2 py-3 flex flex-col items-center text-center">
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-green-600">{dashboardStats.totalAreas}</div>
+                  <p className="text-sm text-muted-foreground">Total Areas</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Card 3: Total Listings */}
+          <Card className="flex flex-col justify-center">
+            <CardContent className="px-2 py-3 flex flex-col items-center text-center">
+              {statsLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ) : (
+                <>
+                   <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalListings}</div>
+                  <p className="text-sm text-muted-foreground">Total Listings</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Card 4: Add City Button */}
+          <Card className="flex items-center justify-center">
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button
-                  variant="outline"
-                  className="bg-white text-primary border-primary hover:bg-primary hover:text-primary-foreground transition-colors whitespace-nowrap"
+                  variant="default"
+                  className="w-full h-20 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                   onClick={() => {
                     setIsEditingCity(false);
                     setCityBeingEdited(null);
                   }}
                 >
-                  <Plus className="h-4 w-4 mr-2" /> Add City
+                  <Plus className="h-4 w-4" /> Add City
                 </Button>
               </DialogTrigger>
+
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>
-                    {isEditingCity ? 'Edit City' : 'Add New City'}
-                  </DialogTitle>
+                  <DialogTitle>{isEditingCity ? 'Edit City' : 'Add New City'}</DialogTitle>
                 </DialogHeader>
+
                 <div className="space-y-5">
                   {/* Country Dropdown */}
                   <div className="relative">
@@ -671,7 +662,7 @@ const LocationManagement = () => {
                     </button>
                     {showCountryDropdown && (
                       <ul className="absolute z-10 w-full bg-white border mt-1 rounded shadow-md max-h-60 overflow-y-auto">
-                        {countries.map((country: any) => (
+                        {countries.map((country) => (
                           <li
                             key={country.id}
                             onClick={async () => {
@@ -694,7 +685,7 @@ const LocationManagement = () => {
                       </ul>
                     )}
                   </div>
-                  
+
                   {/* State Dropdown */}
                   <div className="relative">
                     <Label className="mb-1 block">State</Label>
@@ -711,7 +702,7 @@ const LocationManagement = () => {
                     </button>
                     {showStateDropdown && (
                       <ul className="absolute z-10 w-full bg-white border mt-1 rounded shadow-md max-h-60 overflow-y-auto">
-                        {states.map((state: any) => (
+                        {states.map((state) => (
                           <li
                             key={state.id}
                             onClick={() => {
@@ -732,26 +723,26 @@ const LocationManagement = () => {
                       </ul>
                     )}
                   </div>
-                  
-                  {/* City Input Field */}
+
+                  {/* City Input */}
                   <div>
                     <Label className="mb-1 block">City</Label>
                     <Input
                       type="text"
                       placeholder="Enter City Name"
                       value={selectedCityObj?.name || ''}
-                      onChange={(e) => {
-                        const name = e.target.value;
-                        setSelectedCityObj(name ? { name } : null);
-                      }}
+                      onChange={(e) =>
+                        setSelectedCityObj(e.target.value ? { name: e.target.value } : null)
+                      }
                       className="mt-2"
                       disabled={!selectedState}
                     />
                   </div>
-                  
+
+                  {/* Submit Button */}
                   <Button
                     onClick={handleCreateOrUpdateCity}
-                    className="w-full mt-4"
+                    className="w-full mt-4 bg-primary text-primary-foreground hover:bg-primary/90"
                     disabled={!selectedCityObj}
                   >
                     {isEditingCity ? 'Update City' : 'Add City'}
@@ -759,90 +750,82 @@ const LocationManagement = () => {
                 </div>
               </DialogContent>
             </Dialog>
+          </Card>
+
+        </div>
+      
+
+      {/* Row: Search + Filters + Button */}
+      <div className="flex flex-row md:flex-row md:items-end gap-4 py-4 px-2 md:px-4 w-full">
+
+        {/* Column 1: Search */}
+        <div className="w-full md:w-1/3">
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search cities..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="pl-10 w-full"
+            />
           </div>
         </div>
 
-        {/* Dashboard Statistics Cards from API with LOCATIONS section */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 px-2 md:px-4 pb-4">
-          <Card>
-            <CardContent className="p-4">
-              {statsLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded w-32"></div>
-                </div>
-              ) : (
-                <>
-                  <div className="text-2xl font-bold text-blue-600">{dashboardStats.totalCites}</div>
-                  <p className="text-sm text-muted-foreground">Total Cities</p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4">
-              {statsLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded w-32"></div>
-                </div>
-              ) : (
-                <>
-                  <div className="text-2xl font-bold text-green-600">{dashboardStats.totalAreas}</div>
-                  <p className="text-sm text-muted-foreground">Total Areas</p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4">
-              {statsLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded w-32"></div>
-                </div>
-              ) : (
-                <>
-                  <div className="text-2xl font-bold text-purple-600">
-                    0
-                  </div>
-                  <p className="text-sm text-muted-foreground">Total Listings</p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4">
-              {statsLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded w-32"></div>
-                </div>
-              ) : (
-                <>
-                  <div className="text-2xl font-bold text-orange-600">{0}</div>
-                  <p className="text-sm text-muted-foreground">Active Vendors</p>
-                </>
-              )}
-            </CardContent>
-          </Card>
+        {/* Column 2: Filters + Add Button */}
+        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+
+          {/* State Filter Dropdown */}
+          <div className="flex-1 relative min-w-[120px]">
+            <button
+              type="button"
+              onClick={() => setShowFilterStateDropdown(!showFilterStateDropdown)}
+              className="w-full p-2 border rounded flex items-center justify-between bg-white hover:bg-gray-50 transition-colors text-sm"
+              disabled={isLoadingStates}
+            >
+              <span className="flex items-center gap-2 truncate">
+                {filterState ? filterState.name : 'All States'}
+              </span>
+              <ChevronDown className="h-4 w-4 flex-shrink-0" />
+            </button>
+            {showFilterStateDropdown && (
+              <ul className="absolute z-20 w-full bg-white border mt-1 rounded shadow-lg max-h-60 overflow-y-auto">
+                <li
+                  onClick={() => handleFilterStateSelect('')}
+                  className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm border-b"
+                >
+                  All States
+                </li>
+                {allStates.map((state) => (
+                  <li
+                    key={state.id}
+                    onClick={() => handleFilterStateSelect(state)}
+                    className="px-4 py-2 hover:bg-gray-100 flex justify-between cursor-pointer text-sm"
+                  >
+                    <span className="truncate">{state.name}</span>
+                    {filterState?.id === state.id && (
+                      <svg className="h-4 w-4 text-primary flex-shrink-0" viewBox="0 0 24 24">
+                        <path fill="currentColor" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
         </div>
       </div>
 
-      {/* Location Cards or Empty State or Loading */}
-      <div className="overflow-y-auto h-[calc(100vh-210px)] px-2 md:px-4 pt-4 pb-10">
+      </div>
+
+      <div className="overflow-y-auto h-[calc(100vh-210px)] min-h-0 px-2 md:px-4 pt-4 pb-20 sm:pb-1">
         {isLoadingCities ? (
-          // Loading Skeleton
           <div className="grid gap-6">
             {[1, 2, 3].map((i) => (
               <SkeletonCard key={i} />
             ))}
           </div>
         ) : cities.length === 0 ? (
-          // Empty State
           <div className="flex flex-col items-center justify-center h-full text-center py-20">
             <Building2 className="h-16 w-16 text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold text-muted-foreground mb-2">
@@ -851,29 +834,10 @@ const LocationManagement = () => {
             <p className="text-muted-foreground mb-6 max-w-md">
               {searchText || filterState
                 ? `No cities match your current filters. Try adjusting your search terms or filters.`
-                : 'Get started by adding your first city to the platform.'
-              }
+                : 'Get started by adding your first city to the platform.'}
             </p>
             {!searchText && !filterState && (
-              <Dialog
-                open={isDialogOpen}
-                onOpenChange={(open) => {
-                  setIsDialogOpen(open);
-                  if (open) {
-                    setSelectedCountry(null);
-                    setSelectedState(null);
-                    setSelectedCityObj(null);
-                    setStates([]);
-                  } else {
-                    setIsEditingCity(false);
-                    setCityBeingEdited(null);
-                    setSelectedCountry(null);
-                    setSelectedState(null);
-                    setSelectedCityObj(null);
-                    setStates([]);
-                  }
-                }}
-              >
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
                   <Button
                     className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -889,106 +853,144 @@ const LocationManagement = () => {
             )}
           </div>
         ) : (
-          // Cities List
           <div className="grid gap-6">
             {cities.map((location) => (
               <Card key={location.id}>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="flex items-center gap-2">
-                      <MapPin className="h-5 w-5" /> {location.name}, {location.state.name}, {location.country.name}
-                      <Badge variant="secondary">{location.areaList?.length || 0} areas</Badge>
-                    </CardTitle>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="bg-white text-primary border-primary hover:bg-primary hover:text-primary-foreground transition-colors"
-                        onClick={() => handleAddArea(location)}
-                      >
-                        Add Area
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEditCityButton(location)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleOpenCityWarningDialog(location)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                {/* Row 1: Location Name + Actions */}
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-4">
+                  {/* Title + Icon + Badge */}
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <MapPin className="h-5 w-5 flex-shrink-0 text-gray-500" />
+                    <span className="text-sm sm:text-base font-medium truncate max-w-[180px] sm:max-w-full">
+                      {location.name}, {location.state.name}, {location.country.name}
+                    </span>
+                    <Badge variant="secondary" className="flex-shrink-0 ml-2">
+                      {location.areaList?.length || 0} areas
+                    </Badge>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div className="text-center p-3 bg-muted/50 rounded">
-                      <div className="text-2xl font-bold text-blue-600">{location.totalListings || 0}</div>
-                      <div className="text-sm text-muted-foreground">Total Listings</div>
-                    </div>
-                    <div className="text-center p-3 bg-muted/50 rounded">
-                      <div className="text-2xl font-bold text-green-600">{location.activeVendors || 0}</div>
-                      <div className="text-sm text-muted-foreground">Active Vendors</div>
-                    </div>
-                    <div className="text-center p-3 bg-muted/50 rounded">
-                      <div className="text-2xl font-bold text-purple-600">
-                        {location.areaList?.reduce((t, a) => t + (a.activeListings || 0), 0) || 0}
-                      </div>
-                      <div className="text-sm text-muted-foreground">Active Listings</div>
-                    </div>
-                  </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Area Name</TableHead>
-                        <TableHead>Active Listings</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {location.areaList.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <p>No areas found for this city.</p>
-                          </TableCell>
-                        </TableRow>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-wrap gap-3 sm:gap-2 mt-2 sm:mt-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="bg-white text-primary border-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                      onClick={() => handleAddArea(location)}
+                    >
+                      Add Area
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEditCityButton(location)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenCityWarningDialog(location)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    <button
+                      onClick={() => toggleCityExpand(location.id)}
+                      className="p-2 rounded-full bg-[#0F766E]/20 text-[#0F766E] hover:bg-[#0F766E]/30 transition-colors flex items-center justify-center"
+                    >
+                      {expandedCities[location.id] ? (
+                        <ChevronUp className="h-5 w-5" />
                       ) : (
-                        location.areaList.map((area, idx) => (
-                          <TableRow key={area.id || idx}>
-                            <TableCell className="font-medium">{area.name}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{area.activeListings || 0} listings</Badge>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleEditArea(location, area, idx)}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleOpenWarningDialog(location, area, idx)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
+                        <ChevronDown className="h-5 w-5" />
                       )}
-                    </TableBody>
-                  </Table>
-                </CardContent>
+                    </button>
+                  </div>
+
+                </div>
+
+
+
+                {/* Row 2: Stats Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4">
+                  <div className="text-center p-3 bg-muted/50 rounded">
+                    <div className="text-2xl font-bold text-blue-600">{location.totalListings || 0}</div>
+                    <div className="text-sm text-muted-foreground">Total Listings</div>
+                  </div>
+                  <div className="text-center p-3 bg-muted/50 rounded">
+                    <div className="text-2xl font-bold text-green-600">{location.activeListings || 0}</div>
+                    <div className="text-sm text-muted-foreground">Active Listings</div>
+                  </div>
+                  <div className="text-center p-3 bg-muted/50 rounded">
+                    <div className="text-2xl font-bold text-blue-600">{location.pendingListings || 0}</div>
+                    <div className="text-sm text-muted-foreground">Pending Listings</div>
+                  </div>
+                  <div className="text-center p-3 bg-muted/50 rounded">
+                    <div className="text-2xl font-bold text-blue-600">{location.rejectedListings || 0}</div>
+                    <div className="text-sm text-muted-foreground">Rejected Listings</div>
+                  </div>
+                </div>
+
+                {/* Row 3: Area List (Collapsible) */}
+                {expandedCities[location.id] && (
+                  <CardContent className="p-4">
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full border border-gray-200 divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Area Name</th>
+                            <th className="px-4 py-2 text-center text-sm font-medium text-gray-700">Active Listings</th>
+                            <th className="px-4 py-2 text-right text-sm font-medium text-gray-700">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200">
+                          {location.areaList.length === 0 ? (
+                            <tr>
+                              <td colSpan={3} className="text-center py-8">
+                                No areas found for this city.
+                              </td>
+                            </tr>
+                          ) : (
+                            location.areaList.map((area, idx) => (
+                              <tr key={area.id || idx} className="hover:bg-gray-50">
+                                <td className="px-4 py-2 font-medium whitespace-normal">{area.name}</td>
+                                <td className="px-4 py-2 text-center">
+                                  <Badge variant="outline">{area.activeListings || 0} listings</Badge>
+                                </td>
+                                <td className="px-4 py-2 text-right">
+                                  <div className="flex justify-end gap-2 flex-wrap">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleEditArea(location, area, idx)}
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleOpenWarningDialog(location, area, idx)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                )}
+
               </Card>
             ))}
           </div>
         )}
       </div>
+
+
+      
+
 
       {/* ENHANCED Add/Edit Area Dialog */}
       <Dialog open={isAddAreaDialogOpen} onOpenChange={(open) => {
@@ -1070,18 +1072,18 @@ const LocationManagement = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Latitude</Label>
-                    <Input 
-                      value={newArea.latitude} 
-                      readOnly 
+                    <Input
+                      value={newArea.latitude}
+                      readOnly
                       className="mt-1 bg-muted"
                       placeholder="Select from map"
                     />
                   </div>
                   <div>
                     <Label>Longitude</Label>
-                    <Input 
-                      value={newArea.longitude} 
-                      readOnly 
+                    <Input
+                      value={newArea.longitude}
+                      readOnly
                       className="mt-1 bg-muted"
                       placeholder="Select from map"
                     />
@@ -1099,8 +1101,8 @@ const LocationManagement = () => {
             )}
 
             <div className="flex gap-2 pt-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => {
                   setIsAddAreaDialogOpen(false);
                   setManualCoordinateMode(true);
@@ -1109,7 +1111,7 @@ const LocationManagement = () => {
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={handleAddOrUpdateAreaToCity}
                 disabled={!newArea.name || !newArea.latitude || !newArea.longitude}
                 className="flex-1"
@@ -1127,7 +1129,7 @@ const LocationManagement = () => {
         onClose={() => setIsMapPickerOpen(false)}
         onLocationSelect={handleLocationSelect}
         initialLocation={
-          newArea.latitude && newArea.longitude 
+          newArea.latitude && newArea.longitude
             ? { lat: parseFloat(newArea.latitude), lng: parseFloat(newArea.longitude) }
             : undefined
         }

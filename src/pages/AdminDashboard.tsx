@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { 
   Users, Package, Calendar, MapPin, Grid3X3, BarChart3, 
-  Image, Percent, Box, LogOut, User as UserIcon
+  Image, Percent, Box, LogOut, User as UserIcon,Bell
 } from 'lucide-react';
 import CategoryManagement from '@/components/admin/CategoryManagement';
 import VendorManagement from '@/components/admin/VendorManagement';
@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import NotificationManagement from '@/components/admin/NotificationManagement';
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -51,12 +52,13 @@ const AdminDashboard = () => {
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
+    { id: 'locations', label: 'Locations', icon: MapPin },
     { id: 'categories', label: 'Categories', icon: Grid3X3 },
     { id: 'vendors', label: 'Sellers', icon: Users },
+    { id: 'users', label: 'Users', icon: Users },
     { id: 'products', label: 'Products', icon: Package },
     { id: 'bookings', label: 'Bookings', icon: Calendar },
-    { id: 'users', label: 'Users', icon: Users },
-    { id: 'locations', label: 'Locations', icon: MapPin },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
   ];
 
   const handleCardNavigation = (tabId: string) => {
@@ -91,6 +93,8 @@ const AdminDashboard = () => {
         return <DiscountManagement />;
       case 'packages':
         return <PackageManagement />;
+      case 'notifications':                  
+      return <NotificationManagement />;
       default:
         return (
           <AdminOverview 
@@ -130,15 +134,15 @@ const AdminDashboard = () => {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-h-screen lg:ml-0">
+      <div className="flex-1 flex flex-col lg:ml-0 overflow-auto">
  
 
         {/* Scrollable Content Area */}
-        <div className="flex-1 pt-16 lg:pt-0">
-          <div>
-            {renderContent()}
-          </div>
+        <div className="flex-1 flex flex-col lg:ml-0 overflow-auto pt-[4rem] sm:pt-[5rem] lg:pt-0 px-0 sm:px-4 lg:px-6">
+          {renderContent()}
         </div>
+
+    
       </div>
     </div>
   );

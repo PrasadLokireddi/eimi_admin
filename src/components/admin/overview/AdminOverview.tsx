@@ -94,7 +94,10 @@ const AdminOverview = ({ stats, onCardClick }: AdminOverviewProps) => {
         onCardClick={onCardClick} // Pass navigation handler
       />
       
-      <RecentActivity />
+     <div className="mt-6">
+        <h3 className="text-lg font-semibold mb-2">Recent Activity</h3>
+        <RecentActivity pageSize={10} showLoadMore={false} /> {/* Only show last 10 */}
+      </div>
     </div>
   );
 };

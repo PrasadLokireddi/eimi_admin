@@ -297,14 +297,14 @@ useEffect(() => {
   return (
     <div className="p-2 md:p-4 lg:p-4 space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <h2 className="text-2xl font-bold">Seller Management</h2>
-        <div className="flex gap-4">
-          <div className="relative">
+        <div className="flex flex-row sm:flex-row gap-4 w-full md:w-auto">
+          <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search Sellers..."
-              className="pl-10 w-64"
+              className="pl-10 w-full"
               value={searchText}
               onChange={e => {
                 setSearchText(e.target.value);
@@ -313,24 +313,24 @@ useEffect(() => {
             />
           </div>
           <Select value={filterStatus} onValueChange={val => { setFilterStatus(val); setPageNo(1); }}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-full sm:w-40">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="PENDING">Pending</SelectItem>
-              <SelectItem value="APPROVED">Approved</SelectItem>
-              <SelectItem value="REJECTED">Rejected</SelectItem>
+              <SelectItem value="ACTIVE">Active</SelectItem>
+              <SelectItem value="INACTIVE">Inactive</SelectItem>
+              <SelectItem value="SUSPENDED">Suspended</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
       {/* Dashboard Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -346,7 +346,7 @@ useEffect(() => {
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -362,7 +362,7 @@ useEffect(() => {
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -378,7 +378,7 @@ useEffect(() => {
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -397,100 +397,99 @@ useEffect(() => {
       {/* Table or Empty */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-y-auto h-[calc(100vh-300px)]">
-            {isLoading ? (
-              <Table>
-                <TableBody>
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i} className="animate-pulse">
-                      {Array.from({ length: 7 }).map((_, j) => (
-                        <TableCell key={j}><div className="h-4 bg-muted rounded w-full" /></TableCell>
-                      ))}
+          <div className="overflow-x-auto max-h-[calc(100vh-310px)] overflow-y-auto">
+            {/* <div className="max-h-[calc(100vh-310px)] overflow-y-auto"> */}
+              {!isLoading && vendors.length === 0? (
+                 <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
+                  <FolderX className="h-16 w-16 mb-4 text-gray-400" />
+                  <p className="text-lg font-medium">No vendors found</p>
+                  <p className="text-sm">Try changing filters or search keywords</p>
+                </div>
+              ) : (
+                <Table className="table-auto text-sm">
+                  <TableHeader className="bg-gray-50 sticky top-0 z-10">
+                    <TableRow>
+                      <TableHead>Seller</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Business</TableHead>
+                      <TableHead>Products</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Joined</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : vendors.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
-                <FolderX className="h-16 w-16 mb-4 text-gray-400" />
-                <p className="text-lg font-medium">No vendors found</p>
-                <p className="text-sm">Try changing filters or search keywords</p>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Seller</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Business</TableHead>
-                    <TableHead>Products</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Joined</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {vendors.map(vendor => (
-                    <TableRow key={vendor.id}>
-                      <TableCell>{vendor.contactDetails?.name || 'N/A'}</TableCell>
-                      <TableCell>{vendor.contactDetails?.email || 'N/A'}</TableCell>
-                      <TableCell>{vendor.businessName || 'N/A'}</TableCell>
-                      <TableCell>{vendor.totalProducts || 0}</TableCell>
-                      <TableCell>
-                        <Badge className={`${getStatusColor(vendor.status)} pointer-events-none`}>
-                          {vendor.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{vendor.createdTimeStamp?.split('T')[0]}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          {/* View Details */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="p-2 rounded-full hover:bg-blue-100"
-                            onClick={() => handleViewDetails(vendor)}
-                          >
-                            <Eye className="h-5 w-5 text-blue-600" />
-                          </Button>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading
+                      ? Array.from({ length: 5 }).map((_, i) => (
+                        <TableRow key={i} className="animate-pulse">
+                          {Array.from({ length: 7 }).map((_, j) => (
+                            <TableCell key={j}>
+                              <div className="h-4 bg-muted rounded w-full" />
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      )):vendors.map(vendor => (
+                      <TableRow key={vendor.id}>
+                        <TableCell>{vendor.contactDetails?.name || 'N/A'}</TableCell>
+                        <TableCell>{vendor.contactDetails?.email || 'N/A'}</TableCell>
+                        <TableCell>{vendor.businessName || 'N/A'}</TableCell>
+                        <TableCell>{vendor.totalProducts || 0}</TableCell>
+                        <TableCell>
+                          <Badge className={`${getStatusColor(vendor.status)} pointer-events-none`}>
+                            {vendor.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{vendor.createdTimeStamp?.split('T')[0]}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            {/* View Details */}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-2 rounded-full hover:bg-blue-100"
+                              onClick={() => handleViewDetails(vendor)}
+                            >
+                              <Eye className="h-5 w-5 text-blue-600" />
+                            </Button>
 
-                          {/* Toggle Active / Inactive / Suspend */}
-                          {vendor.status === 'INACTIVE' ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="p-2 rounded-full hover:bg-green-100"
-                              onClick={() => openConfirmation(vendor, 'ACTIVATE')}
-                            >
-                              <UserCheck className="h-5 w-5 text-green-600" />
-                            </Button>
-                          ) : vendor.status === 'ACTIVE' ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="p-2 rounded-full hover:bg-red-100"
-                              onClick={() => openConfirmation(vendor, 'INACTIVE')}
-                            >
-                              <UserX className="h-5 w-5 text-red-600" />
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="p-2 rounded-full hover:bg-red-100"
-                              onClick={() => openConfirmation(vendor, 'ACTIVATE')}
-                            >
-                              <UserCheck className="h-5 w-5 text-green-600" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
+                            {/* Toggle Active / Inactive / Suspend */}
+                            {vendor.status === 'INACTIVE' ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="p-2 rounded-full hover:bg-green-100"
+                                onClick={() => openConfirmation(vendor, 'ACTIVATE')}
+                              >
+                                <UserCheck className="h-5 w-5 text-green-600" />
+                              </Button>
+                            ) : vendor.status === 'ACTIVE' ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="p-2 rounded-full hover:bg-red-100"
+                                onClick={() => openConfirmation(vendor, 'INACTIVE')}
+                              >
+                                <UserX className="h-5 w-5 text-red-600" />
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="p-2 rounded-full hover:bg-red-100"
+                                onClick={() => openConfirmation(vendor, 'ACTIVATE')}
+                              >
+                                <UserCheck className="h-5 w-5 text-green-600" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
 
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            {/* </div> */}
           </div>
           {renderPagination()}
         </CardContent>

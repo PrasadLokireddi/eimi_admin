@@ -58,73 +58,6 @@ const UserManagement = () => {
   const [confirmationUser, setConfirmationUser] = useState<any>(null);
 
 
-  // Fetch dashboard statistics from API with USERS section
-  // useEffect(() => {
-  //   const fetchDashboardStats = async () => {
-  //     setStatsLoading(true);
-  //     try {
-  //       const response = await axiosClient.get('/admin/reports/', {
-  //         params: {
-  //           section: 'USERS'
-  //         }
-  //       });
-        
-  //       const data = response.data?.data || {};
-  //       setDashboardStats({
-  //         totalUsers: data.totalUsers || 0,
-  //         activeUsers: data.activeUsers || 0,
-  //         inactiveUsers: data.inactiveUsers || 0,
-  //         suspendedUsers: data.suspendedUsers || 0,
-  //       });
-  //     } catch (error) {
-  //       console.error('Failed to fetch dashboard statistics:', error);
-  //       toast({
-  //         title: 'Failed to fetch dashboard statistics',
-  //         description: 'Please try again later.',
-  //         variant: 'destructive',
-  //         duration: 3000,
-  //       });
-  //     } finally {
-  //       setStatsLoading(false);
-  //     }
-  //   };
-
-  //   fetchDashboardStats();
-  // }, [toast]);
-
-  // useEffect(() => {
-  //   const fetchUsers = async () => {
-  //     if (searchText && searchText.length < 3) return;
-
-  //     setIsLoading(true);
-  //     try {
-  //       const requestBody = {
-  //         searchText: searchText,
-  //         status: filterStatus === 'all' ? null : filterStatus,
-  //         page: pageNo,
-  //         size: pageSize,
-  //       };
-
-  //       const response = await axiosClient.put(`user/all`, requestBody);
-  //       const data = response.data?.data || {};
-  //       setNewUsers(data.data || []);
-  //       setTotalUsers(data.total || 0);
-  //     } catch (error) {
-  //       console.error('Failed to fetch users:', error);
-  //       toast({
-  //         title: 'Failed to fetch users',
-  //         description: 'Please try again later.',
-  //         variant: 'destructive',
-  //         duration: 3000,
-  //       });
-  //     } finally {
-  //       setIsLoading(false);
-  //     }
-  //   };
-
-  //   if (token) fetchUsers();
-  // }, [token, toast, pageNo, pageSize, filterStatus, searchText]);
-
   // Fetch user list
 const fetchUsers = async () => {
   if (searchText && searchText.length < 3) return;
@@ -319,39 +252,42 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
   };
 
   return (
-    <div className="p-2 md:p-4 lg:p-4 space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">User Management</h2>
-        <div className="flex gap-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search users..."
-              className="pl-10 w-64"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-            />
-          </div>
-          <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-40">
-              <Filter className="h-4 w-4 mr-2" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Users</SelectItem>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
-              <SelectItem value="SUSPENDED">Suspended</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+  <div className="p-2 md:p-4 lg:p-4 space-y-4">
+  <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
+    <h2 className="text-2xl font-bold">User Management</h2>
+    <div className="flex flex-row sm:flex-row gap-2 sm:gap-4 w-full lg:w-auto">
+      <div className="relative w-full sm:w-64">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search users..."
+          className="pl-10 w-full sm:w-64"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
       </div>
+      <Select value={filterStatus} onValueChange={setFilterStatus}>
+        <SelectTrigger className="w-full sm:w-40">
+          <Filter className="h-4 w-4 mr-2" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Users</SelectItem>
+          <SelectItem value="ACTIVE">Active</SelectItem>
+          <SelectItem value="INACTIVE">Inactive</SelectItem>
+          <SelectItem value="SUSPENDED">Suspended</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  </div>
+
+
 
       {/* Dashboard Statistics Cards from API with USERS section */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6"> */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -367,7 +303,7 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
         </Card>
 
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -383,7 +319,7 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
         </Card>
 
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -399,7 +335,7 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
         </Card>
 
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -415,159 +351,175 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
         </Card>
       </div>
 
-      {/* Table or Empty Screen */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-y-auto h-[calc(100vh-310px)]">
-            {newUsers.length === 0 && !isLoading ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
-                <Inbox className="w-12 h-12 mb-4 text-gray-400" />
-                <p className="text-sm font-medium">No results found</p>
-                <p className="text-xs mt-1 text-muted-foreground">Try adjusting your filters or search term.</p>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Contact</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Activity</TableHead>
-                    <TableHead>Engagement</TableHead>
-                    <TableHead>Join Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                      <TableRow key={i} className="animate-pulse">
-                        {Array.from({ length: 7 }).map((_, j) => (
-                          <TableCell key={j}>
-                            <div className="h-4 bg-muted rounded w-full" />
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  ) : (
-                    newUsers.map((user: any) => {
-                      const contact = user.contactDetails || {};
-                      return (
-                        <TableRow key={user.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <Avatar className="h-8 w-8">
-                                <div className="bg-primary/10 w-full h-full flex items-center justify-center text-primary font-medium">
-                                  {(contact.name || 'U').charAt(0)}
-                                </div>
-                              </Avatar>
-                              <div>
-                                <div className="font-medium">{contact.name || 'Unknown'}</div>
-                                <div className="text-sm text-muted-foreground">
-                                  {user.addressDetails
-                                    ? user.addressDetails.addressDescription?.trim() ||
-                                    [
-                                      user.addressDetails.addressLine,
-                                      user.addressDetails.locality,
-                                      user.addressDetails.city,
-                                      user.addressDetails.state,
-                                      user.addressDetails.country,
-                                      user.addressDetails.pinCode ? user.addressDetails.pinCode : null
-                                    ]
-                                      .filter(Boolean)
-                                      .join(', ')
-                                    : 'No address provided'}
-                                </div>
-                                
-                                  
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm">
-                              <div>{contact.email || '-'}</div>
-                              <div className="text-muted-foreground">{contact.mobile || '-'}</div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={`${getStatusColor(user.status || 'ACTIVE')} pointer-events-none`}>
-                              {user.status || 'ACTIVE'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm">
-                              <div>Last: 2024-01-22</div>
-                              <div className="text-muted-foreground">{user.totalBookings || 0} bookings</div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm">
-                              <div className="flex items-center gap-1">
-                                <Heart className="h-3 w-3" />{user.favoritesCount || 0}
-                              </div>
-                              <div className="text-muted-foreground">{user.reviewsCount || 0} reviews</div>
-                            </div>
-                          </TableCell>
-                          <TableCell>{user.createdTimeStamp?.split('T')[0]}</TableCell>
-                                    
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              {/* View Details: Blue Eye Icon */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="p-2 rounded-full hover:bg-blue-100"
-                                onClick={() => handleViewDetails(user)}
-                              >
-                                <Eye className="h-5 w-5 text-blue-600" />
-                              </Button>
+          {/* Horizontal scroll container */}
+          <div className="overflow-x-auto">
+            {/* Vertical scroll container */}
+            <div className="overflow-y-auto max-h-[calc(100vh-310px)]">
+              {newUsers.length === 0 && !isLoading ? (
+                <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
+                  <Inbox className="w-12 h-12 mb-4 text-gray-400" />
+                  <p className="text-sm font-medium">No results found</p>
+                  <p className="text-xs mt-1 text-muted-foreground">Try adjusting your filters or search term.</p>
+                </div>
+              ) : (
+                <Table className="table-auto w-full text-sm">
+                  <TableHeader className="bg-gray-50 sticky top-0 z-10">
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead className="hidden sm:table-cell">Contact</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="hidden md:table-cell">Activity</TableHead>
+                      <TableHead className="hidden lg:table-cell">Engagement</TableHead>
+                      <TableHead className="hidden lg:table-cell">Join Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
 
-                              {/* Toggle Active / Inactive */}
-                              {user.status === 'INACTIVE' ? (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="p-2 rounded-full hover:bg-green-100"
-                                  onClick={() => openConfirmation(user, 'ACTIVATE')}
-                                >
-                                  <UserCheck className="h-5 w-5 text-green-600" />
-                                </Button>
-                              ) : (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="p-2 rounded-full hover:bg-red-100"
-                                  onClick={() => openConfirmation(user, 'INACTIVE')}
-                                >
-                                  <UserX className="h-5 w-5 text-red-600" />
-                                </Button>
-                              )}
-                            </div>
-                          </TableCell>
-
-
-
+                  <TableBody>
+                    {isLoading
+                      ? Array.from({ length: 5 }).map((_, i) => (
+                        <TableRow key={i} className="animate-pulse">
+                          {Array.from({ length: 7 }).map((_, j) => (
+                            <TableCell key={j}>
+                              <div className="h-4 bg-muted rounded w-full" />
+                            </TableCell>
+                          ))}
                         </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            )}
+                      ))
+                      : newUsers.map((user: any) => {
+                        const contact = user.contactDetails || {};
+                        return (
+                          <TableRow key={user.id}>
+                            {/* User */}
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <Avatar className="h-8 w-8">
+                                  <div className="bg-primary/10 w-full h-full flex items-center justify-center text-primary font-medium">
+                                    {(contact.name || 'U').charAt(0)}
+                                  </div>
+                                </Avatar>
+                                <div className="truncate max-w-[120px]">
+                                  <div className="font-medium truncate">{contact.name || 'Unknown'}</div>
+                                  <div className="text-sm text-muted-foreground truncate">
+                                    {user.addressDetails
+                                      ? user.addressDetails.addressDescription?.trim() ||
+                                      [
+                                        user.addressDetails.addressLine,
+                                        user.addressDetails.locality,
+                                        user.addressDetails.city,
+                                        user.addressDetails.state,
+                                        user.addressDetails.country,
+                                        user.addressDetails.pinCode || null,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(', ')
+                                      : 'No address provided'}
+                                  </div>
+                                </div>
+                              </div>
+                            </TableCell>
+
+                            {/* Contact (tablet+) */}
+                            <TableCell className="hidden sm:table-cell">
+                              <div className="text-sm truncate">{contact.email || '-'}</div>
+                              <div className="text-muted-foreground truncate">{contact.mobile || '-'}</div>
+                            </TableCell>
+
+                            {/* Status */}
+                            <TableCell>
+                              <Badge
+                                className={`${getStatusColor(user.status || 'ACTIVE')} pointer-events-none`}
+                              >
+                                {user.status || 'ACTIVE'}
+                              </Badge>
+                            </TableCell>
+
+                            {/* Activity (desktop+) */}
+                            <TableCell className="hidden md:table-cell">
+                              <div className="text-sm">
+                                <div>Last: 2024-01-22</div>
+                                <div className="text-muted-foreground">{user.totalBookings || 0} bookings</div>
+                              </div>
+                            </TableCell>
+
+                            {/* Engagement (desktop+) */}
+                            <TableCell className="hidden lg:table-cell">
+                              <div className="text-sm flex flex-col gap-1">
+                                <div className="flex items-center gap-1">
+                                  <Heart className="h-3 w-3" /> {user.favoritesCount || 0}
+                                </div>
+                                <div className="text-muted-foreground">{user.reviewsCount || 0} reviews</div>
+                              </div>
+                            </TableCell>
+
+                            {/* Join Date (desktop+) */}
+                            <TableCell className="hidden lg:table-cell">
+                              {user.createdTimeStamp?.split('T')[0]}
+                            </TableCell>
+
+                            {/* Actions */}
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="p-2 rounded-full hover:bg-blue-100"
+                                  onClick={() => handleViewDetails(user)}
+                                >
+                                  <Eye className="h-5 w-5 text-blue-600" />
+                                </Button>
+
+                                {user.status === 'INACTIVE' ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="p-2 rounded-full hover:bg-green-100"
+                                    onClick={() => openConfirmation(user, 'ACTIVATE')}
+                                  >
+                                    <UserCheck className="h-5 w-5 text-green-600" />
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="p-2 rounded-full hover:bg-red-100"
+                                    onClick={() => openConfirmation(user, 'INACTIVE')}
+                                  >
+                                    <UserX className="h-5 w-5 text-red-600" />
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
           </div>
           {newUsers.length > 0 && renderPagination()}
         </CardContent>
       </Card>
 
+
+
+     
+
+
+      
+
       {/* Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-full max-w-sm sm:max-w-md md:max-w-2xl mx-auto sm:mx-auto md:mx-auto px-4 sm:px-6 rounded-lg">
           <DialogHeader>
             <DialogTitle>User Details</DialogTitle>
           </DialogHeader>
           {selectedUser && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <h4 className="font-medium mb-3">Personal Information</h4>
                   <div className="space-y-2 text-sm">
@@ -626,7 +578,7 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
       </Dialog>
 
       <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="w-full max-w-sm sm:max-w-md md:max-w-2xl mx-auto sm:mx-auto md:mx-auto px-4 sm:px-6 rounded-lg">
           <DialogHeader>
             <DialogTitle>Confirm User Status Change</DialogTitle>
           </DialogHeader>
@@ -692,7 +644,7 @@ const updateUserStatus = async (userId: string, status: 'ACTIVE' | 'INACTIVE' | 
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-2 justify-end">
+              <div className="flex justify-end gap-2 pt-4 flex-wrap">
                 <Button variant="outline" onClick={() => setConfirmationOpen(false)}>
                   Cancel
                 </Button>

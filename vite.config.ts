@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate', // Automatically updates service worker
       manifest: {
         name: 'Eimi Buy Or Sell Admin',          // Full app name
-        short_name: 'Admin',           // Short name for icons
+        short_name: 'Eimi Admin',           // Short name for icons
         start_url: '/',                // Where the app starts
         display: 'standalone',         // Looks like a native app, no browser UI
         background_color: '#ffffff',   // Splash screen background

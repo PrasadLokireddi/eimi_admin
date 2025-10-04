@@ -214,46 +214,46 @@ const BookingManagement = () => {
   /* -------------------------------------------------------- */
   return (
     <div className="p-2 md:p-4 lg:p-4 space-y-6">
-      {/* header ------------------------------------------------ */}
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Booking Management</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
+        {/* Column 1: Title */}
+        <div className="col-span-1">
+          <h2 className="text-2xl font-bold">Booking Management</h2>
+        </div>
 
-        <div className="flex gap-4 items-center">
-          {/* search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        {/* Column 2: Search */}
+        <div className="col-span-1 w-full">
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search bookings…"
-              className="pl-10 w-64"
+              className="pl-10 w-full"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+        </div>
 
-          {/* date range picker */}
+        {/* Filters wrapper */}
+        <div className="col-span-1 sm:col-span-2 grid grid-cols-2 gap-4 w-full">
+          {/* Column 3: Date Range Picker */}
           <Popover>
             <PopoverTrigger asChild>
               <Button
                 id="date"
                 variant="outline"
                 className={cn(
-                  "w-[280px] justify-start text-left font-normal",
+                  "w-full justify-start text-left font-normal",
                   !dateRange && "text-muted-foreground"
                 )}
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {dateRange?.from ? (
-                  dateRange.to ? (
-                    <>
-                      {format(dateRange.from, "dd MMM, yyyy")} -{" "}
-                      {format(dateRange.to, "dd MMM, yyyy")}
-                    </>
-                  ) : (
-                    format(dateRange.from, "dd MMM, yyyy")
-                  )
-                ) : (
-                  <span>Pick a date range</span>
-                )}
+                <span className="truncate">
+                  {dateRange?.from
+                    ? dateRange.to
+                      ? `${format(dateRange.from, "dd MMM, yyyy")} - ${format(dateRange.to, "dd MMM, yyyy")}`
+                      : format(dateRange.from, "dd MMM, yyyy")
+                    : "Pick a date range"}
+                </span>
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
@@ -268,9 +268,9 @@ const BookingManagement = () => {
             </PopoverContent>
           </Popover>
 
-          {/* status filter */}
-          <Select value={status} onValueChange={v => setStatus(v as any)}>
-            <SelectTrigger className="w-40">
+          {/* Column 4: Status Filter */}
+          <Select value={status} onValueChange={(v) => setStatus(v as any)}>
+            <SelectTrigger className="w-full">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue />
             </SelectTrigger>
@@ -286,11 +286,13 @@ const BookingManagement = () => {
         </div>
       </div>
 
+
+
       {/* Dashboard Statistics Cards from API with BOOKINGS section */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-6">
         {/* Total Bookings from API */}
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -307,7 +309,7 @@ const BookingManagement = () => {
 
         {/* Pending Bookings */}
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -326,7 +328,7 @@ const BookingManagement = () => {
 
         {/* Completed Bookings */}
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -345,7 +347,7 @@ const BookingManagement = () => {
 
         {/* Cancelled Bookings */}
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -364,7 +366,7 @@ const BookingManagement = () => {
 
         {/* Rescheduled Bookings */}
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
               <div className="animate-pulse">
                 <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
@@ -384,66 +386,80 @@ const BookingManagement = () => {
 
 
       {/* booking timeline ------------------------------------- */}
-      <Card className="max-h-[calc(100vh-230px)] flex flex-col">
+      <Card className="w-full lg:w-[100%] max-h-[calc(100vh-230px)] flex flex-col mx-auto">
         <CardHeader>
           <CardTitle>
-            Booking Timeline {!isLoading && `(${bookings.length} total)`}
+            Booking Timeline {!isLoading && `- ${bookings.length}`}
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="overflow-y-auto flex-1 space-y-4">
+        <CardContent className="overflow-y-auto flex-1 space-y-4 p-2">
           {isLoading ? (
-            /* 5 shimmer rows */
             Array.from({ length: 5 }).map((_, i) => <BookingRowSkeleton key={i} />)
           ) : bookings.length === 0 ? (
             <p className="text-center py-8 text-muted-foreground">No bookings found</p>
           ) : (
-            bookings.map(b => (
-              <div key={b.id} className="flex gap-4 p-4 border rounded-lg hover:bg-muted/50">
-                <div className="flex items-center gap-2">
-                  <div className="text-2xl">{icon(b.status)}</div>
-               
+            bookings.map((b) => (
+              <div
+                key={b.id}
+                className="relative border rounded-xl p-4 hover:shadow-lg transition-shadow bg-white dark:bg-gray-800 flex flex-col"
+              >
+                {/* Top row: Product + Status */}
+                <div className="flex justify-between items-start sm:items-center mb-2">
+                  <h4 className="font-semibold text-lg truncate">{b.product?.name ?? '—'}</h4>
+                  <Badge className={`${color(b.status)} pointer-events-none`}>
+                    {(b.status || '').toUpperCase()}
+                  </Badge>
                 </div>
-                <div className="flex-1 space-y-2">
-                  <div className="flex justify-between">
-                    <h4 className="font-medium">{b.product?.name ?? '—'}</h4>
-                    <Badge className={`${color(b.status)} pointer-events-none`}>
-                      {(b.status || '').toUpperCase()}
-                    </Badge>
+
+                {/* Details: 2 columns on mobile, 4 on desktop */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-8 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1 truncate">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="truncate">{b.userContactDetails?.name ?? '—'}</span>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <User className="h-3 w-3"/>
-                      {b.userContactDetails?.name ?? '—'}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3"/>
-                      {b.bookingDate ? new Date(b.bookingDate).toLocaleDateString(): '—'}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3"/>
-                      {b.timeSlot?.startTime ? new Date(b.timeSlot.startTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true}): '—'}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3"/>
-                      {getShortLocation(b.location)}
-                    </div>
+                  <div className="flex items-center gap-1 truncate">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    {b.bookingDate ? new Date(b.bookingDate).toLocaleDateString() : '—'}
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">
-                      Vendor: {b.vendorContactDetails?.name ?? '—'}
-                    </span>
-                    <Button variant="outline" size="sm" onClick={() => { setSelected(b); setIsOpen(true); }}>
-                      <Eye className="h-4 w-4 mr-2" />
-                      View Details
-                    </Button>
+                  <div className="flex items-center gap-1 truncate">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    {b.timeSlot?.startTime
+                      ? new Date(b.timeSlot.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+                      : '—'}
                   </div>
+                  <div className="flex items-center gap-1 truncate">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <span className="truncate">{getShortLocation(b.location)}</span>
+                  </div>
+                </div>
+
+                {/* Bottom row: Vendor info left, View Details button right */}
+                <div className="flex justify-between items-center absolute bottom-2 left-4 right-4">
+                  <span className="text-sm text-muted-foreground truncate">
+                    Vendor: {b.vendorContactDetails?.name ?? '—'}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelected(b);
+                      setIsOpen(true);
+                    }}
+                  >
+                    <Eye className="h-4 w-4 mr-2" />
+                    View
+                  </Button>
                 </div>
               </div>
             ))
           )}
         </CardContent>
       </Card>
+
+
+
+
 
       {/* details dialog --------------------------------------- */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

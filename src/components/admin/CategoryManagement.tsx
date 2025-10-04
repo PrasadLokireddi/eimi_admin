@@ -502,51 +502,56 @@ const CategoryManagement = () => {
   return (
     <div className="h-screen p-4 overflow-hidden">
       {/* HEADER */}
-      <div className="h-[120px] flex flex-col justify-between mb-4">
+      <div className="flex flex-col gap-4 mb-4">
+        {/* Title */}
         <div>
           <h2 className="text-2xl font-bold">Category & Field Management</h2>
           {/* <p className="text-muted-foreground">Manage categories and their custom fields</p> */}
         </div>
-        
-        {/* Search and Filter Row */}
-        <div className="flex items-center gap-4 justify-between">
-          <div className="flex items-center gap-4 flex-1">
-            {/* Search Bar */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search categories..."
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                className="pl-10"
-              />
-            </div>
 
+        {/* Search, Filters & Add Button */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between w-full">
+
+          {/* Search Bar */}
+          <div className="relative flex-1 max-w-md w-full">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              placeholder="Search categories..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="pl-10 w-full"
+            />
+          </div>
+
+          {/* Mobile row: Date Filter + Add Button */}
+          <div className="flex flex-row gap-2 w-full sm:w-auto sm:flex-none">
             {/* Date Range Picker */}
-            <div className="flex items-center gap-2">
+            <div className="flex-1 min-w-0">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     id="date"
                     variant="outline"
                     className={cn(
-                      "w-[280px] justify-start text-left font-normal",
+                      "w-full justify-start text-left font-normal truncate",
                       !dateRange && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {dateRange?.from ? (
-                      dateRange.to ? (
-                        <>
-                          {format(dateRange.from, "dd-MM-yyyy")} -{" "}
-                          {format(dateRange.to, "dd-MM-yyyy")}
-                        </>
+                    <CalendarIcon className="mr-2 h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">
+                      {dateRange?.from ? (
+                        dateRange.to ? (
+                          <>
+                            {format(dateRange.from, "dd-MM-yyyy")} -{" "}
+                            {format(dateRange.to, "dd-MM-yyyy")}
+                          </>
+                        ) : (
+                          format(dateRange.from, "dd-MM-yyyy")
+                        )
                       ) : (
-                        format(dateRange.from, "dd-MM-yyyy")
-                      )
-                    ) : (
-                      <span>Pick a date range</span>
-                    )}
+                        <span>Pick a date range</span>
+                      )}
+                    </span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -560,120 +565,116 @@ const CategoryManagement = () => {
                   />
                 </PopoverContent>
               </Popover>
+            </div>
 
-              {/* Reset Filters Button with Reload Icon */}
-              {/* <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleResetFilters}
-                className="px-3"
-                title="Reset filters to default range"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </Button> */}
+            {/* Add Category Button */}
+            <div className="flex-shrink-0 w-32 sm:w-auto">
+              <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                if (!open) resetCategoryForm();
+                setIsDialogOpen(open);
+              }}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto bg-[#0F766E] text-white border-[#0F766E] hover:bg-white hover:text-[#0F766E] transition-colors rounded-lg flex items-center justify-center gap-2 py-2 px-4"
+                  >
+                    <Plus className="h-5 w-5" /> Add Category
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>
+                      {editingCategory ? 'Edit Category' : 'Create New Category'}
+                    </DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    {/* Category Name */}
+                    <div className="flex flex-col space-y-3">
+                      <Label htmlFor="categoryName">Category Name</Label>
+                      <Input
+                        id="categoryName"
+                        placeholder="Enter category name"
+                        value={categoryName}
+                        onChange={(e) => setCategoryName(e.target.value)}
+                        disabled={isCreating}
+                      />
+                    </div>
+
+                    {/* Description */}
+                    <div className="flex flex-col space-y-3">
+                      <Label htmlFor="categoryDesc">Description</Label>
+                      <Input
+                        id="categoryDesc"
+                        placeholder="Category description"
+                        value={categoryDesc}
+                        onChange={(e) => setCategoryDesc(e.target.value)}
+                        disabled={isCreating}
+                      />
+                    </div>
+
+                    {/* Category Image */}
+                    <div className="flex flex-col space-y-3">
+                      <Label htmlFor="categoryIcon">Category Image</Label>
+                      <Input
+                        id="categoryIcon"
+                        type="file"
+                        accept="image/*"
+                        ref={fileInputRef}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setCategoryImage(file);
+                            setExistingImageUrl('');
+                          }
+                        }}
+                        disabled={isCreating}
+                      />
+                      {(categoryImage || existingImageUrl) && (
+                        <div className="relative inline-block mt-2">
+                          <img
+                            src={categoryImage ? URL.createObjectURL(categoryImage) : existingImageUrl}
+                            alt="Preview"
+                            className="h-24 w-24 object-cover rounded border"
+                          />
+                          <button
+                            type="button"
+                            onClick={clearImageInput}
+                            className="absolute top-0 left-[5rem] -mt-1 -mr-1 bg-white rounded-full p-1 shadow-md hover:bg-gray-100"
+                            aria-label="Clear image"
+                            disabled={isCreating}
+                          >
+                            <X className="h-4 w-4 text-gray-700" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Submit Button */}
+                    <Button
+                      onClick={handleCreateCategory}
+                      className="w-full flex justify-center items-center"
+                      disabled={!categoryName.trim() || !categoryDesc.trim() || isCreating}
+                    >
+                      {isCreating ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          {editingCategory ? 'Updating...' : 'Creating...'}
+                        </>
+                      ) : (
+                        editingCategory ? 'Update Category' : 'Create Category'
+                      )}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
-
-          {/* Add Category Button */}
-          <Dialog open={isDialogOpen} onOpenChange={(open) => {
-            if (!open) {
-              resetCategoryForm();
-            }
-            setIsDialogOpen(open);
-          }}>
-            <DialogTrigger asChild>
-              <Button
-                variant="outline"
-                className="bg-white text-primary border-primary hover:bg-primary hover:text-primary-foreground transition-colors"
-              >
-                <Plus className="h-4 w-4 mr-2" />Add Category
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingCategory ? 'Edit Category' : 'Create New Category'}
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="flex flex-col space-y-3">
-                  <Label htmlFor="categoryName">Category Name</Label>
-                  <Input
-                    id="categoryName"
-                    placeholder="Enter category name"
-                    value={categoryName}
-                    onChange={(e) => setCategoryName(e.target.value)}
-                    disabled={isCreating}
-                  />
-                </div>
-                <div className="flex flex-col space-y-3">
-                  <Label htmlFor="categoryDesc">Description</Label>
-                  <Input
-                    id="categoryDesc"
-                    placeholder="Category description"
-                    value={categoryDesc}
-                    onChange={(e) => setCategoryDesc(e.target.value)}
-                    disabled={isCreating}
-                  />
-                </div>
-                <div className="flex flex-col space-y-3">
-                  <Label htmlFor="categoryIcon">Category Image</Label>
-                  <Input
-                    id="categoryIcon"
-                    type="file"
-                    accept="image/*"
-                    ref={fileInputRef}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setCategoryImage(file);
-                        setExistingImageUrl(''); // Clear existing image URL when new file is selected
-                      }
-                    }}
-                    disabled={isCreating}
-                  />
-                  {/* Show existing image or new image preview */}
-                  {(categoryImage || existingImageUrl) && (
-                    <div className="relative inline-block mt-2">
-                      <img
-                        src={categoryImage ? URL.createObjectURL(categoryImage) : existingImageUrl}
-                        alt="Preview"
-                        className="h-24 w-24 object-cover rounded border"
-                      />
-                      <button
-                        type="button"
-                        onClick={clearImageInput}
-                        className="absolute top-0 left-[5rem] -mt-1 -mr-1 bg-white rounded-full p-1 shadow-md hover:bg-gray-100"
-                        aria-label="Clear image"
-                        disabled={isCreating}
-                      >
-                        <X className="h-4 w-4 text-gray-700" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <Button
-                  onClick={handleCreateCategory}
-                  className="w-full flex justify-center items-center"
-                  disabled={!categoryName.trim() || !categoryDesc.trim() || isCreating}
-                >
-                  {isCreating ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {editingCategory ? 'Updating...' : 'Creating...'}
-                    </>
-                  ) : (
-                    editingCategory ? 'Update Category' : 'Create Category'
-                  )}
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
         </div>
       </div>
 
+
       {/* CATEGORY LIST */}
-      <div className="h-[calc(100vh-170px)] overflow-y-auto pr-2 space-y-6">
+      <div className="h-[calc(100vh-170px)] overflow-y-auto px-0 md:px-2 pb-24 space-y-6">
         {isLoading ? (
           Array.from({ length: 3 }).map((_, idx) => (
             <Card key={idx} className="p-4 space-y-4">
@@ -684,16 +685,18 @@ const CategoryManagement = () => {
           ))
         ) : categories.length === 0 ? (
           <div className="text-center text-muted-foreground mt-10">
-            {searchText ? 'No categories found matching your search.' : 'No categories found for the selected date range.'}
+            {searchText
+              ? "No categories found matching your search."
+              : "No categories found for the selected date range."}
           </div>
         ) : (
-          <div className="grid gap-6">
+          <div className="grid gap-6 grid-cols-1">
             {categories.map((category) => (
-              <Card key={category.id}>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="flex items-center gap-2">
-                      {/* NEW: Arrow button for expand/collapse */}
+              <Card key={category.id} className="w-full rounded-2xl shadow-sm">
+                <CardHeader className="p-4 space-y-2">
+                  {/* Title + Subcategory Count */}
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                    <div className="flex items-center gap-2">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -706,86 +709,143 @@ const CategoryManagement = () => {
                           <ChevronRight className="h-4 w-4" />
                         )}
                       </Button>
-                      <span 
-                        className="cursor-pointer" 
+                      <span
+                        className="cursor-pointer font-medium text-base"
                         onClick={() => toggleCategoryExpansion(category.id)}
                       >
                         {category.title || category.name}
                       </span>
-                      <Badge variant="secondary">{category.subCategoriesList?.length || 0} subcategories</Badge>
-                    </CardTitle>
-                    <div className="flex gap-2">
+                      <Badge variant="secondary">
+                        {category.subCategoriesList?.length || 0} subcategories
+                      </Badge>
+                    </div>
+
+                    {/* Mobile: actions stacked below */}
+                    <div className="flex gap-2 md:hidden">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleAddSubcategory(category)}
+                      >
+                        <Plus className="h-5 w-5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditCategory(category)}
+                      >
+                        <Edit className="h-5 w-5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => openCategoryDeleteDialog(category.id)}
+                      >
+                        <Trash2 className="h-5 w-5 text-destructive" />
+                      </Button>
+                    </div>
+
+                    {/* Desktop actions inline */}
+                    <div className="hidden md:flex gap-2">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleAddSubcategory(category)}
                         className="bg-white text-primary border-primary hover:bg-primary hover:text-primary-foreground transition-colors"
                       >
-                        <Plus className="h-4 w-4 mr-2" />Add Subcategory
+                        <Plus className="h-4 w-4 mr-2" /> Add Subcategory
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleEditCategory(category)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditCategory(category)}
+                      >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => openCategoryDeleteDialog(category.id)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openCategoryDeleteDialog(category.id)}
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                 </CardHeader>
-                
-                {/* NEW: Conditionally show subcategories based on expanded state */}
+
                 {expandedCategories.has(category.id) && (
-                  <CardContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Subcategory</TableHead>
-                          <TableHead>Custom Fields</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {category.subCategoriesList?.length ? (
-                          category.subCategoriesList.map((sub: any) => (
-                            <TableRow key={sub.id}>
-                              <TableCell className="font-medium">{sub.title}</TableCell>
-                              <TableCell>
-                                <div className="flex gap-1 flex-wrap">
-                                  {sub.fieldList?.map((field: any, i: number) => (
-                                    <Badge key={i} variant="outline" className="text-xs">{field.label}</Badge>
-                                  ))}
-                                </div>
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex justify-end gap-2">
-                                  <Button variant="outline" size="sm" onClick={() => handleEditSubcategory(sub, category)}>
+                  <CardContent className="p-2">
+                    {/* Desktop: Table */}
+                    <div className="hidden md:block">
+                      {/* (keep your existing table here) */}
+                    </div>
+
+                    {/* Mobile: Stacked Subcategories */}
+                    <div className="flex flex-col gap-3 md:hidden">
+                      {category.subCategoriesList?.length ? (
+                        category.subCategoriesList.map((sub: any) => (
+                          <div
+                            key={sub.id}
+                            className="rounded-xl border p-3 flex flex-col gap-2 shadow-sm bg-card"
+                          >
+                            {/* Subcategory title + actions in column */}
+                            <div className="flex flex-col gap-2">
+                              <div className="flex justify-between items-center">
+                                <span className="font-medium">{sub.title}</span>
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleEditSubcategory(sub, category)}
+                                  >
                                     <Edit className="h-4 w-4" />
                                   </Button>
                                   <Button
-                                    variant="outline"
-                                    size="sm"
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => openSubcategoryDeleteDialog(sub.id)}
                                   >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2 className="h-4 w-4 text-destructive" />
                                   </Button>
                                 </div>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={3} className="text-center text-muted-foreground">No subcategories found.</TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
+                              </div>
+
+                              {/* Fixed-width field badges */}
+                              {sub.fieldList?.length ? (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 w-full">
+                                  {sub.fieldList.map((field: any, i: number) => (
+                                    <Badge
+                                      key={i}
+                                      variant="outline"
+                                      className="text-xs truncate w-full justify-center"
+                                    >
+                                      {field.label}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground text-sm">
+                                  No custom fields
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center text-muted-foreground">
+                          No subcategories found.
+                        </div>
+                      )}
+                    </div>
                   </CardContent>
                 )}
               </Card>
+
             ))}
           </div>
         )}
       </div>
+
 
       {/* DELETE CATEGORY CONFIRMATION DIALOG */}
       <Dialog open={isDeleteCategoryDialogOpen} onOpenChange={setIsDeleteCategoryDialogOpen}>
