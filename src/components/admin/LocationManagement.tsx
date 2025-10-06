@@ -279,6 +279,7 @@ const LocationManagement = () => {
         page: 1, 
         size: 10000,
         status:true,
+        fromAdmin:true,
         ...(filterState ? { stateIds: [filterState.id] } : {})
       };
       const response = await axiosClient.put('location/district', requestBody);
@@ -916,8 +917,8 @@ const LocationManagement = () => {
                     <div className="text-sm text-muted-foreground">Total Listings</div>
                   </div>
                   <div className="text-center p-3 bg-muted/50 rounded">
-                    <div className="text-2xl font-bold text-green-600">{location.activeListings || 0}</div>
-                    <div className="text-sm text-muted-foreground">Active Listings</div>
+                    <div className="text-2xl font-bold text-green-600">{location.approvedListings || 0}</div>
+                    <div className="text-sm text-muted-foreground">Approved Listings</div>
                   </div>
                   <div className="text-center p-3 bg-muted/50 rounded">
                     <div className="text-2xl font-bold text-blue-600">{location.pendingListings || 0}</div>
@@ -953,7 +954,7 @@ const LocationManagement = () => {
                               <tr key={area.id || idx} className="hover:bg-gray-50">
                                 <td className="px-4 py-2 font-medium whitespace-normal">{area.name}</td>
                                 <td className="px-4 py-2 text-center">
-                                  <Badge variant="outline">{area.activeListings || 0} listings</Badge>
+                                  <Badge variant="outline">{area.totalListings || 0} listings</Badge>
                                 </td>
                                 <td className="px-4 py-2 text-right">
                                   <div className="flex justify-end gap-2 flex-wrap">
