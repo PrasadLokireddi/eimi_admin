@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
-  Users, Package, Calendar, MapPin, Grid3X3, BarChart3, 
-  Image, Percent, Box, LogOut, User as UserIcon,Bell
+  Users, Package, Calendar, MapPin, Grid3X3, BarChart3, Bell 
 } from 'lucide-react';
 import CategoryManagement from '@/components/admin/CategoryManagement';
 import VendorManagement from '@/components/admin/VendorManagement';
@@ -15,23 +14,12 @@ import PackageManagement from '@/components/admin/PackageManagement';
 import AdminHeader from '@/components/admin/layout/AdminHeader';
 import AdminSidebar from '@/components/admin/layout/AdminSidebar';
 import AdminOverview from '@/components/admin/overview/AdminOverview';
-import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import NotificationManagement from '@/components/admin/NotificationManagement';
 
 const AdminDashboard = () => {
-  const [activeTab, setActiveTab] = useState('overview');
+  // Start with null to prevent flashing Overview
+  const [activeTab, setActiveTab] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // const { logout, user } = useAuth(); // Assuming user is available from auth context
 
   const stats = {
     totalVendors: 0,
@@ -61,20 +49,25 @@ const AdminDashboard = () => {
     { id: 'notifications', label: 'Notifications', icon: Bell },
   ];
 
-  const handleCardNavigation = (tabId: string) => {
+  useEffect(() => {
+    const savedTab = localStorage.getItem('activeTab');
+    if (savedTab && navItems.some(item => item.id === savedTab)) {
+      setActiveTab(savedTab);
+    } else {
+      setActiveTab('overview');
+    }
+  }, []);
+
+  const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
+    localStorage.setItem('activeTab', tabId);
     setSidebarOpen(false);
   };
 
   const renderContent = () => {
     switch (activeTab) {
       case 'overview':
-        return (
-          <AdminOverview 
-            stats={stats} 
-            onCardClick={handleCardNavigation}
-          />
-        );
+        return <AdminOverview stats={stats} onCardClick={handleTabChange} />;
       case 'categories':
         return <CategoryManagement />;
       case 'vendors':
@@ -93,15 +86,10 @@ const AdminDashboard = () => {
         return <DiscountManagement />;
       case 'packages':
         return <PackageManagement />;
-      case 'notifications':                  
-      return <NotificationManagement />;
+      case 'notifications':
+        return <NotificationManagement />;
       default:
-        return (
-          <AdminOverview 
-            stats={stats} 
-            onCardClick={handleCardNavigation}
-          />
-        );
+        return <AdminOverview stats={stats} onCardClick={handleTabChange} />;
     }
   };
 
@@ -109,8 +97,13 @@ const AdminDashboard = () => {
     // logout();
   };
 
-  // Get current nav item for breadcrumb
-  const currentNavItem = navItems.find(item => item.id === activeTab);
+  if (!activeTab) {
+    return (
+      <div className="flex-1 flex items-center justify-center min-h-screen">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -127,7 +120,7 @@ const AdminDashboard = () => {
       <AdminSidebar 
         navItems={navItems}
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={handleTabChange} 
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
         onLogout={handleLogout}
@@ -135,14 +128,9 @@ const AdminDashboard = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col lg:ml-0 overflow-auto">
- 
-
-        {/* Scrollable Content Area */}
         <div className="flex-1 flex flex-col lg:ml-0 overflow-auto pt-[4rem] sm:pt-[5rem] lg:pt-0 px-0 sm:px-4 lg:px-6">
           {renderContent()}
         </div>
-
-    
       </div>
     </div>
   );

@@ -777,7 +777,50 @@ const CategoryManagement = () => {
                   <CardContent className="p-2">
                     {/* Desktop: Table */}
                     <div className="hidden md:block">
-                      {/* (keep your existing table here) */}
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Subcategory</TableHead>
+                            <TableHead>Custom Fields</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {category.subCategoriesList?.length ? (
+                            category.subCategoriesList.map((sub: any) => (
+                              <TableRow key={sub.id}>
+                                <TableCell className="font-medium">{sub.title}</TableCell>
+                                <TableCell>
+                                  <div className="flex gap-1 flex-wrap">
+                                    {sub.fieldList?.map((field: any, i: number) => (
+                                      <Badge key={i} variant="outline" className="text-xs">{field.label}</Badge>
+                                    ))}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <div className="flex justify-end gap-2">
+                                    <Button variant="outline" size="sm" onClick={() => handleEditSubcategory(sub, category)}>
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => openSubcategoryDeleteDialog(sub.id)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          ) : (
+                            <TableRow>
+                              <TableCell colSpan={3} className="text-center text-muted-foreground">No subcategories found.</TableCell>
+                            </TableRow>
+                          )}
+                        </TableBody>
+                      </Table>
+
                     </div>
 
                     {/* Mobile: Stacked Subcategories */}

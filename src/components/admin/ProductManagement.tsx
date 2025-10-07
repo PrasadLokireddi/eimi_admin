@@ -58,81 +58,57 @@ interface ProductDashboardStats {
 // Compact Image Grid with Fullscreen Preview (No Numbers)
 const ImageGrid = ({ images }) => {
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   if (!images || images.length === 0) {
     return (
       <div className="flex items-center justify-center h-32 bg-gray-100 rounded-lg">
-        <p className="text-gray-500 text-sm">No images available</p>
+        <p className="text-gray-500 text-sm">No media available</p>
       </div>
     );
   }
 
   const openPreview = (index) => {
-    setCurrentImageIndex(index);
+    setCurrentIndex(index);
     setPreviewOpen(true);
   };
 
-  const closePreview = () => {
-    setPreviewOpen(false);
-  };
+  const closePreview = () => setPreviewOpen(false);
+  const next = () => setCurrentIndex((prev) => (prev + 1) % images.length);
+  const prev = () => setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
 
-  const nextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % images.length);
-  };
+  const isVideo = (url: string) => url.match(/\.(mp4|mov|webm|ogg)$/i);
 
-  const prevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
-  };
-
-  // Keyboard navigation for preview
+  // Keyboard nav
   useEffect(() => {
     if (!previewOpen) return;
-
-    const handleKeyDown = (e) => {
-      switch (e.key) {
-        case 'ArrowLeft':
-          prevImage();
-          break;
-        case 'ArrowRight':
-          nextImage();
-          break;
-        case 'Escape':
-          closePreview();
-          break;
-      }
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') prev();
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'Escape') closePreview();
     };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden'; // Prevent background scrolling
-
+    document.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handler);
       document.body.style.overflow = 'unset';
     };
   }, [previewOpen]);
 
   return (
     <>
-      {/* Compact Image Grid - No Numbers */}
+      {/* Grid */}
       <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-        {images.map((image, index) => (
-          <div
-            key={index}
-            className="relative group cursor-pointer aspect-square"
-            onClick={() => openPreview(index)}
-          >
-            {/* Clean image containers without numbers */}
+        {images.map((url, index) => (
+          <div key={index} className="relative group cursor-pointer aspect-square" onClick={() => openPreview(index)}>
             <div className="w-full h-full bg-gray-100 rounded-md overflow-hidden">
-              <img
-                src={image}
-                alt={`Product image ${index + 1}`}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-              />
-              
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all duration-300 flex items-center justify-center">
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              {isVideo(url) ? (
+                <video src={url} className="w-full h-full object-cover" />
+              ) : (
+                <img src={url} alt={`Media ${index + 1}`} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
+              )}
+              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-all">
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
                   <div className="bg-white bg-opacity-90 text-gray-800 p-1.5 rounded-full">
                     <ZoomIn className="h-4 w-4" />
                   </div>
@@ -143,41 +119,28 @@ const ImageGrid = ({ images }) => {
         ))}
       </div>
 
-      {/* Fullscreen Image Preview Modal */}
+      {/* Fullscreen preview */}
       {previewOpen && (
         <div className="fixed inset-0 z-[9999] bg-black bg-opacity-95 flex items-center justify-center">
-          {/* Header Controls */}
-          <div className="absolute top-0 left-0 right-0 z-50 p-4 bg-gradient-to-b from-black to-transparent">
-            <div className="flex justify-between items-center">
-              {/* Image counter */}
-              <div className="text-white bg-black bg-opacity-50 px-3 py-2 rounded-lg">
-                <span className="text-sm font-medium">
-                  {currentImageIndex + 1} of {images.length}
-                </span>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    const link = document.createElement('a');
-                    link.href = images[currentImageIndex];
-                    link.download = `product-image-${currentImageIndex + 1}`;
-                    link.click();
-                  }}
-                  className="bg-black bg-opacity-50 hover:bg-opacity-70 text-white p-2 rounded-lg transition-all"
-                  title="Download image"
-                >
-                  <Download className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={closePreview}
-                  className="bg-black bg-opacity-50 hover:bg-opacity-70 text-white p-2 rounded-lg transition-all"
-                  title="Close (Esc)"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
+          <div className="absolute top-0 left-0 right-0 z-50 p-4 flex justify-between items-center">
+            <div className="text-white bg-black bg-opacity-50 px-3 py-2 rounded-lg">
+              {currentIndex + 1} / {images.length}
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = images[currentIndex];
+                  link.download = `media-${currentIndex + 1}`;
+                  link.click();
+                }}
+                className="bg-black bg-opacity-50 p-2 rounded-lg"
+              >
+                <Download className="h-5 w-5" />
+              </button>
+              <button onClick={closePreview} className="bg-black bg-opacity-50 p-2 rounded-lg">
+                <X className="h-5 w-5" />
+              </button>
             </div>
           </div>
 
@@ -185,62 +148,28 @@ const ImageGrid = ({ images }) => {
           {images.length > 1 && (
             <>
               <button
-                onClick={prevImage}
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 z-50 text-white hover:text-gray-300 transition-colors p-2 bg-black bg-opacity-30 hover:bg-opacity-50 rounded-full"
+                onClick={prev}
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white p-2 bg-black bg-opacity-30 rounded-full z-20"
               >
                 <ChevronLeft className="h-8 w-8" />
               </button>
               <button
-                onClick={nextImage}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 z-50 text-white hover:text-gray-300 transition-colors p-2 bg-black bg-opacity-30 hover:bg-opacity-50 rounded-full"
+                onClick={next}
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white p-2 bg-black bg-opacity-30 rounded-full z-20"
               >
                 <ChevronRight className="h-8 w-8" />
               </button>
             </>
           )}
 
-          {/* Main image container - Full screen */}
+          {/* Media display */}
           <div className="relative w-full h-full flex items-center justify-center p-4 pt-20 pb-20">
-            <img
-              src={images[currentImageIndex]}
-              alt={`Product image ${currentImageIndex + 1}`}
-              className="max-w-full max-h-full object-contain"
-              style={{ maxHeight: 'calc(100vh - 120px)' }}
-            />
+            {isVideo(images[currentIndex]) ? (
+              <video src={images[currentIndex]} controls className="max-w-full max-h-full object-contain" style={{ maxHeight: 'calc(100vh - 120px)' }} />
+            ) : (
+              <img src={images[currentIndex]} alt={`Media ${currentIndex + 1}`} className="max-w-full max-h-full object-contain" style={{ maxHeight: 'calc(100vh - 120px)' }} />
+            )}
           </div>
-
-          {/* Bottom thumbnail navigation */}
-          {images.length > 1 && (
-            <div className="absolute bottom-0 left-0 right-0 z-50 p-4 bg-gradient-to-t from-black to-transparent">
-              <div className="flex justify-center">
-                <div className="flex gap-2 bg-black bg-opacity-50 p-2 rounded-lg overflow-x-auto max-w-full">
-                  {images.map((image, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setCurrentImageIndex(index)}
-                      className={`flex-shrink-0 w-12 h-12 rounded overflow-hidden border-2 transition-all ${
-                        index === currentImageIndex 
-                          ? 'border-white ring-1 ring-white' 
-                          : 'border-transparent hover:border-gray-300'
-                      }`}
-                    >
-                      <img
-                        src={image}
-                        alt={`Thumbnail ${index + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Click outside to close */}
-          <div 
-            className="absolute inset-0 z-10" 
-            onClick={closePreview}
-          ></div>
         </div>
       )}
     </>
@@ -292,7 +221,7 @@ const ProductManagement = () => {
             section: 'PRODUCTS'
           }
         });
-        
+
         const data = response.data?.data || {};
         setDashboardStats({
           totalProducts: data.totalProducts || 0,
@@ -402,32 +331,32 @@ const ProductManagement = () => {
     }
   };
 
-  const handleApprove = async (product:any) => {
-  try {
-    const payload = {
-      id: product.id,
-      status: 'APPROVED'
-    };
+  const handleApprove = async (product: any) => {
+    try {
+      const payload = {
+        id: product.id,
+        status: 'APPROVED'
+      };
 
-    await axiosClient.post('product/status', payload);
+      await axiosClient.post('product/status', payload);
 
-    toast({
-      title: 'Product Approved',
-      description: 'Product has been approved and is now visible to users.',
-      duration: 3000
-    });
+      toast({
+        title: 'Product Approved',
+        description: 'Product has been approved and is now visible to users.',
+        duration: 3000
+      });
 
-    fetchProducts();
-    setIsDetailsOpen(false);
-  } catch (error) {
-    toast({
-      title: 'Approval Failed',
-      description: 'Could not approve the product. Please try again.',
-      variant: 'destructive',
-      duration: 3000
-    });
-  }
-};
+      fetchProducts();
+      setIsDetailsOpen(false);
+    } catch (error) {
+      toast({
+        title: 'Approval Failed',
+        description: 'Could not approve the product. Please try again.',
+        variant: 'destructive',
+        duration: 3000
+      });
+    }
+  };
 
 
   const handleOpenRejectDialog = (product) => {
@@ -463,38 +392,38 @@ const ProductManagement = () => {
   };
 
   const handleConfirmReject = async () => {
-  if (!rejectProduct) return;
-  try {
-    const payload = {
-      id: rejectProduct.id,
-      status: 'REJECTED',
-      rejectReason: rejectReason.trim() || undefined, // optional reason
-    };
+    if (!rejectProduct) return;
+    try {
+      const payload = {
+        id: rejectProduct.id,
+        status: 'REJECTED',
+        rejectReason: rejectReason.trim() || undefined, // optional reason
+      };
 
-    await axiosClient.post('product/status', payload);
+      await axiosClient.post('product/status', payload);
 
-    toast({
-      title: 'Product Rejected',
-      description: rejectReason
-        ? `The product has been rejected. Reason: ${rejectReason}`
-        : 'The product has been rejected and the vendor will be notified.',
-      duration: 3000,
-    });
+      toast({
+        title: 'Product Rejected',
+        description: rejectReason
+          ? `The product has been rejected. Reason: ${rejectReason}`
+          : 'The product has been rejected and the vendor will be notified.',
+        duration: 3000,
+      });
 
-    fetchProducts();
-  } catch (error) {
-    toast({
-      title: 'Rejection Failed',
-      description: 'Could not reject the product. Please try again.',
-      variant: 'destructive',
-      duration: 3000,
-    });
-  } finally {
-    setIsRejectDialogOpen(false);
-    setRejectProduct(null);
-    setRejectReason('');
-  }
-};
+      fetchProducts();
+    } catch (error) {
+      toast({
+        title: 'Rejection Failed',
+        description: 'Could not reject the product. Please try again.',
+        variant: 'destructive',
+        duration: 3000,
+      });
+    } finally {
+      setIsRejectDialogOpen(false);
+      setRejectProduct(null);
+      setRejectReason('');
+    }
+  };
 
 
   const handleViewDetails = (product) => {
@@ -575,7 +504,7 @@ const ProductManagement = () => {
 
   return (
     <div className="p-2 md:p-4 space-y-6">
-    
+
       <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
         {/* Title and Search Row */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 w-full sm:w-auto">
@@ -650,7 +579,7 @@ const ProductManagement = () => {
             )}
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
@@ -666,7 +595,7 @@ const ProductManagement = () => {
             )}
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
@@ -682,7 +611,7 @@ const ProductManagement = () => {
             )}
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="px-2 py-3 flex flex-col items-center text-center">
             {statsLoading ? (
@@ -830,7 +759,7 @@ const ProductManagement = () => {
           <DialogHeader className="flex-shrink-0 border-b pb-4">
             <DialogTitle>Product Details</DialogTitle>
           </DialogHeader>
-          
+
           {selectedProduct && (
             <>
               {/* Scrollable Body Content */}
@@ -839,7 +768,7 @@ const ProductManagement = () => {
                 {selectedProduct.images && selectedProduct.images.length > 0 && (
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2">
-                      Product Images 
+                      Product Images
                       <span className="text-sm text-muted-foreground">
                         ({selectedProduct.images.length} images)
                       </span>
@@ -893,8 +822,8 @@ const ProductManagement = () => {
                       {Object.entries(selectedProduct.attributes).map(([key, value]) => (
                         <div key={key}>
                           <span className="font-medium">{key}:</span> {
-                            value !== null && value !== undefined 
-                              ? String(value) 
+                            value !== null && value !== undefined
+                              ? String(value)
                               : 'N/A'
                           }
                         </div>
@@ -938,53 +867,53 @@ const ProductManagement = () => {
         </DialogContent>
       </Dialog>
 
-   
+
 
       {/* Reject Confirmation Dialog */}
-<Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
-  <DialogContent className="max-w-md">
-    <DialogHeader>
-      <DialogTitle className="text-red-600">Reject Product</DialogTitle>
-    </DialogHeader>
-    {rejectProduct && (
-      <div className="space-y-4">
-        <p>
-          You are about to reject the product{' '}
-          <span className="font-semibold">{rejectProduct.title}</span>.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Please provide a clear reason for rejection. This reason will be visible to the vendor.
-        </p>
+      <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-red-600">Reject Product</DialogTitle>
+          </DialogHeader>
+          {rejectProduct && (
+            <div className="space-y-4">
+              <p>
+                You are about to reject the product{' '}
+                <span className="font-semibold">{rejectProduct.title}</span>.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Please provide a clear reason for rejection. This reason will be visible to the vendor.
+              </p>
 
-        <Textarea
-          placeholder="Enter the reason for rejection..."
-          value={rejectReason}
-          onChange={(e) => setRejectReason(e.target.value)}
-          className="min-h-[100px]"
-        />
+              <Textarea
+                placeholder="Enter the reason for rejection..."
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                className="min-h-[100px]"
+              />
 
-        <div className="flex gap-3 justify-end">
-          <Button variant="outline" onClick={() => setIsRejectDialogOpen(false)}>
-            Close
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleConfirmReject}
-            disabled={!rejectReason.trim()} // Make button disabled if reason is empty
-          >
-            Reject
-          </Button>
-        </div>
+              <div className="flex gap-3 justify-end">
+                <Button variant="outline" onClick={() => setIsRejectDialogOpen(false)}>
+                  Close
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleConfirmReject}
+                  disabled={!rejectReason.trim()} // Make button disabled if reason is empty
+                >
+                  Reject
+                </Button>
+              </div>
 
-        {!rejectReason.trim() && (
-          <p className="text-sm text-red-600 mt-1">
-            Rejection reason is required.
-          </p>
-        )}
-      </div>
-    )}
-  </DialogContent>
-</Dialog>
+              {!rejectReason.trim() && (
+                <p className="text-sm text-red-600 mt-1">
+                  Rejection reason is required.
+                </p>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

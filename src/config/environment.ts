@@ -26,7 +26,7 @@ const environments: Record<Environment, EnvironmentConfig> = {
   },
   PROD: {
     environment: 'PROD',
-    apiUrl: 'https://api.example.com',
+    apiUrl: 'https://api.eimibuyorsell.com/api/',
     appName: 'EimiBuyOrSell',
     version: '1.0.0'
   }
